@@ -60,8 +60,13 @@
       padding: 8px 10px; border-radius: 10px; background: var(--panel-2);
       border: 1px solid var(--border); font-size: 0.84rem; color: #bae6fd; line-height: 1.45; white-space: pre-line;
     }
+    .progress-wrap {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px;
+    }
+    .progress-head { display: flex; justify-content: space-between; font-size: 0.8rem; color: #bae6fd; margin-bottom: 6px; }
+    .progress-track { width: 100%; height: 10px; border-radius: 999px; background: #1e293b; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.2s ease; }
     .error-text { color: #fca5a5; font-weight: 700; font-size: 0.86rem; }
-    .ok-text { color: #86efac; font-weight: 700; font-size: 0.84rem; }
     button {
       background: var(--accent); color: #061322; border: none; border-radius: 10px;
       padding: 10px 14px; font-size: 0.92rem; font-weight: 700; cursor: pointer;
@@ -74,10 +79,7 @@
     .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .row-grow > * { flex: 1 1 0; }
     .players-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
-    .player-tile {
-      background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 6px 8px;
-    }
-    .player-tile.done { border-color: var(--accent-2); }
+    .player-tile { background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 6px 8px; }
     .lobby-banner {
       margin-top: 4px; padding: 8px; border-radius: 12px;
       background: var(--panel-2); border: 1px solid var(--border);
@@ -203,7 +205,6 @@
     <span class="badge" id="roleBadge">未参加</span>
   </header>
 
-  <!-- ルーム接続カード -->
   <section class="card stack">
     <div class="row">
       <div style="flex:1; min-width:160px;">
@@ -228,7 +229,6 @@
     <div id="roomError" class="error-text"></div>
   </section>
 
-  <!-- ロビー画面 -->
   <section id="screen-lobby" class="card stack hidden">
     <div class="row" style="justify-content:space-between;">
       <div><strong>ルーム:</strong> <span id="roomCodeText">-</span> <span id="hostNotice" class="small"></span></div>
@@ -328,6 +328,16 @@
       </div>
     </div>
 
+    <div id="loadProgressWrap" class="progress-wrap hidden">
+      <div class="progress-head">
+        <span id="loadProgressLabel">問題データを読み込み中...</span>
+        <span id="loadProgressPct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="loadProgressFill"></div>
+      </div>
+    </div>
+
     <div id="lobbyStatus" class="max-info">ホストが設定してゲームを開始してください。</div>
     <button type="button" class="success" id="startGameBtn">ゲーム開始（ホストのみ）</button>
     <div class="error-text" id="lobbyError"></div>
@@ -337,9 +347,7 @@
     </div>
   </section>
 
-  <!-- プレイ画面 -->
   <section id="screen-play" class="card hidden">
-    <!-- パネル盤面 -->
     <div id="panelHudWrap" class="hidden">
       <div class="scoreboard" id="panelScoreboard"></div>
       <div class="row" style="justify-content:space-between; margin-bottom:6px;">
@@ -350,14 +358,12 @@
       <div id="panelBoardWrap" class="panel-board"></div>
     </div>
 
-    <!-- 階層突破カットシーン -->
     <div id="cutsceneWrap" class="cutscene-box hidden">
       <div class="cutscene-title" id="cutsceneTitle"></div>
       <img id="cutsceneImage" alt="演出画像">
       <button type="button" class="success" id="cutsceneActionBtn" style="width:100%;">進む（ホストのみ）</button>
     </div>
 
-    <!-- 問題ステージ -->
     <div id="questionStageWrap" class="hidden">
       <div class="hud">
         <div>モード: <strong id="hudMode">-</strong></div>
@@ -396,7 +402,6 @@
     </div>
   </section>
 
-  <!-- 結果画面 -->
   <section id="screen-result" class="card hidden stack">
     <h2 style="margin:0; font-size:1.1rem;">結果発表</h2>
     <div id="resultBanner" class="result-banner hidden">
@@ -476,6 +481,16 @@ const BOSS_CONFIG = {
 const TOWER_MAX_FLOOR = 122;
 
 const $ = (id) => document.getElementById(id);
+
+function setLoadProgress(visible, pct = 0, label = "") {
+  const wrap = $("loadProgressWrap");
+  wrap.classList.toggle("hidden", !visible);
+  if (!visible) return;
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  $("loadProgressFill").style.width = `${clamped}%`;
+  $("loadProgressPct").textContent = `${clamped}%`;
+  if (label) $("loadProgressLabel").textContent = label;
+}
 
 function normalizeDash(str) {
   return String(str ?? "").normalize("NFKC").replace(DASH_RE_GLOBAL, "-").replace(/\s+/g, " ").trim();
@@ -567,6 +582,7 @@ let localQKey = "";
 let typingState = null;
 let multiPicked = new Set();
 let orderChosen = [];
+let prepClueIndexMap = {}; // 予習連想：ユーザー別ローカル開放段階
 
 function getChecked(id) { return [...document.querySelectorAll(`#${id} input:checked`)].map(i => i.value); }
 function setChecked(id, vals) {
@@ -705,14 +721,16 @@ async function fetchCertsFromGas() {
   }
 }
 
-async function fetchPoolFromGas(cfg) {
+async function fetchPoolFromGas(cfg, onProgress) {
   const types = (cfg.types && cfg.types.length) ? cfg.types.slice() : BASE_TYPES.slice();
   if ((cfg.genres || []).includes("キャラ画像") && !types.includes("image")) types.push("image");
   const genres = cfg.genres || [];
   const certs = cfg.certs || [];
   if (!genres.length && !certs.length) throw new Error("ジャンルまたは検定を最低1つ選択してください。");
   const pool = [];
-  for (const t of types) {
+  for (let i = 0; i < types.length; i++) {
+    const t = types[i];
+    if (onProgress) onProgress((i / types.length) * 80, `${TYPE_LABEL[t] || t} を取得中 (${i + 1}/${types.length})`);
     const params = new URLSearchParams({ action: "load", type: t, genres: genres.join(","), certs: certs.join(",") });
     const res = await fetch(`${GAS_API_URL}?${params.toString()}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -721,6 +739,7 @@ async function fetchPoolFromGas(cfg) {
       pool.push(...data.items.map(sanitizeQuestion));
     }
   }
+  if (onProgress) onProgress(88, `問題データを整形中 (${pool.length}件)`);
   return pool;
 }
 
@@ -750,14 +769,16 @@ function buildTowerDeck(pool) {
   return deck;
 }
 
-async function buildPanelBoardFromGas() {
+async function buildPanelBoardFromGas(onProgress) {
   const types = BASE_TYPES.concat(["image"]);
   const params = new URLSearchParams({ action: "panel", types: types.join(",") });
   try {
+    if (onProgress) onProgress(30, "パネル盤面データを取得中...");
     const res = await fetch(`${GAS_API_URL}?${params.toString()}`);
     if (res.ok) {
       const data = await res.json();
       if (data && data.panelMap) {
+        if (onProgress) onProgress(85, "パネル盤面を構築中...");
         const rows = GENRES.map(genre => {
           const rowsCount = genre === "キャラ画像" ? 2 : 1;
           const tiers = [];
@@ -773,22 +794,26 @@ async function buildPanelBoardFromGas() {
           ...s,
           question: s.question ? sanitizeQuestion(s.question) : null,
           status: "open",
-          actorName: ""
+          actorName: "",
+          isAssoc: false,
+          gained: 0
         }));
         return { rows, certSlots };
       }
     }
   } catch (e) {}
 
-  // フォールバック：action=load で全ジャンル取得してパネル振り分け
   const pool = [];
-  for (const t of types) {
+  for (let i = 0; i < types.length; i++) {
+    const t = types[i];
+    if (onProgress) onProgress(15 + ((i + 1) / types.length) * 65, `${TYPE_LABEL[t] || t} を取得中 (${i + 1}/${types.length})`);
     const p = new URLSearchParams({ action: "load", type: t, genres: GENRES.join(","), certs: "" });
     const r = await fetch(`${GAS_API_URL}?${p.toString()}`);
     if (!r.ok) continue;
     const d = await r.json();
     if (d && Array.isArray(d.items)) pool.push(...d.items.map(sanitizeQuestion));
   }
+  if (onProgress) onProgress(88, "パネル盤面を振り分け中...");
   const byGP = {};
   shuffle(pool).forEach(q => {
     const g = q.genre || "未分類";
@@ -816,7 +841,9 @@ async function buildPanelBoardFromGas() {
       certName: q ? q.certName : `検定${i + 1}`,
       question: q,
       status: "open",
-      actorName: ""
+      actorName: "",
+      isAssoc: false,
+      gained: 0
     });
   }
   return { rows, certSlots };
@@ -900,25 +927,29 @@ $("startGameBtn").onclick = async () => {
   $("lobbyError").textContent = "";
   btn.disabled = true;
   btn.textContent = "準備中...";
+  setLoadProgress(true, 5, "ゲーム開始準備中...");
   try {
     const cfg = readSettingsUI();
     const players = latestRoom.players || {};
     const order = Object.keys(players);
+    const nextSeq = (latestRoom.gameSeq || 0) + 1;
     const updates = {
       settings: cfg,
       mode: cfg.mode,
-      gameSeq: (latestRoom.gameSeq || 0) + 1,
+      gameSeq: nextSeq,
       playerOrder: order
     };
     order.forEach(pid => { updates[`players/${pid}/score`] = 0; });
+    prepClueIndexMap = {};
 
     if (cfg.mode === "prep") {
-      const pool = await fetchPoolFromGas(cfg);
+      const pool = await fetchPoolFromGas(cfg, (pct, lbl) => setLoadProgress(true, pct, lbl));
       const filtered = (cfg.points && cfg.points.length)
         ? pool.filter(q => cfg.points.includes(String(q.points)))
         : pool;
       const deck = shuffle(filtered).slice(0, cfg.count || 10);
       if (!deck.length) throw new Error("該当する問題が0件でした。");
+      setLoadProgress(true, 95, "ルームへ配信中...");
       Object.assign(updates, {
         phase: "playing",
         prep: {
@@ -930,7 +961,8 @@ $("startGameBtn").onclick = async () => {
         }
       });
     } else if (cfg.mode === "panel") {
-      const board = await buildPanelBoardFromGas();
+      const board = await buildPanelBoardFromGas((pct, lbl) => setLoadProgress(true, pct, lbl));
+      setLoadProgress(true, 95, "ルームへ配信中...");
       Object.assign(updates, {
         phase: "playing",
         panel: {
@@ -940,9 +972,10 @@ $("startGameBtn").onclick = async () => {
         }
       });
     } else if (cfg.mode === "tower") {
-      const pool = await fetchPoolFromGas(cfg);
+      const pool = await fetchPoolFromGas(cfg, (pct, lbl) => setLoadProgress(true, pct, lbl));
       const deck = buildTowerDeck(pool);
       if (!deck.length) throw new Error("該当する問題が0件でした。");
+      setLoadProgress(true, 95, "ルームへ配信中...");
       Object.assign(updates, {
         phase: "playing",
         tower: {
@@ -965,9 +998,11 @@ $("startGameBtn").onclick = async () => {
       });
     }
     await roomRef.update(updates);
+    setLoadProgress(true, 100, "完了！");
   } catch (e) {
     $("lobbyError").textContent = `開始エラー：${e.message || e}`;
   } finally {
+    setTimeout(() => setLoadProgress(false), 300);
     btn.disabled = latestRoom?.hostId !== uid;
     btn.textContent = "ゲーム開始（ホストのみ）";
   }
@@ -999,6 +1034,12 @@ function renderPrep(room, isHost) {
   const allAnswered = playerIds.length > 0 && playerIds.every(pid => Boolean(roundAnswers[pid]));
   const revealed = allAnswered || timeUp;
 
+  const prepKey = `${room.gameSeq}-${qIndex}`;
+  const myClueIdx = Math.min(Math.max(0, prepClueIndexMap[prepKey] || 0), Math.max(0, (q.clues || []).length - 1));
+  const basePts = Number(q.points) || 20;
+  const startPts = q.type === "association" ? basePts + 10 : basePts;
+  const myEffectivePts = q.type === "association" ? Math.max(5, startPts - myClueIdx * 5) : basePts;
+
   $("panelHudWrap").classList.add("hidden");
   $("cutsceneWrap").classList.add("hidden");
   $("questionStageWrap").classList.remove("hidden");
@@ -1011,8 +1052,7 @@ function renderPrep(room, isHost) {
   $("hudScoreWrap").innerHTML = `自分: <strong>${players[uid]?.score || 0}点</strong>`;
   $("hudGenre").textContent = q.certName || q.genre || "未分類";
   $("hudType").textContent = TYPE_LABEL[q.type] || q.type;
-  const basePts = Number(q.points) || 20;
-  $("hudPointsBadge").textContent = `${basePts}点`;
+  $("hudPointsBadge").textContent = q.type === "association" ? `連想 ${myEffectivePts}点` : `${basePts}点`;
   $("hudPointsBadge").className = "badge";
   $("questionText").textContent = q.question || "";
 
@@ -1040,33 +1080,46 @@ function renderPrep(room, isHost) {
   }
 
   const clues = q.clues || [];
+  const locked = Boolean(myAns) || revealed;
   if (clues.length) {
     $("cluesBox").classList.remove("hidden");
-    $("cluesBox").innerHTML = `<ul>${clues.map(c => `<li>${escapeHtml(c)}</li>`).join("")}</ul>`;
+    const visibleCount = revealed ? clues.length : (myClueIdx + 1);
+    const shown = clues.slice(0, visibleCount);
+    $("cluesBox").innerHTML = `<ul>${shown.map((c, idx) => `<li class="${revealed && idx > myClueIdx ? "unseen-clue" : ""}">${escapeHtml(c)}</li>`).join("")}</ul>`;
+    if (!locked && myClueIdx + 1 < clues.length) {
+      $("nextClueBtn").classList.remove("hidden");
+      $("nextClueBtn").disabled = false;
+      $("nextClueBtn").textContent = "次の連想（自分のみ-5点）";
+      $("nextClueBtn").onclick = () => {
+        if (locked) return;
+        prepClueIndexMap[prepKey] = Math.min(clues.length - 1, myClueIdx + 1);
+        renderPrep(latestRoom, latestRoom.hostId === uid);
+      };
+    } else {
+      $("nextClueBtn").classList.add("hidden");
+    }
   } else {
     $("cluesBox").classList.add("hidden");
+    $("nextClueBtn").classList.add("hidden");
   }
-  $("nextClueBtn").classList.add("hidden");
 
-  const locked = Boolean(myAns) || revealed;
   $("passBtn").classList.toggle("hidden", locked);
   $("passBtn").disabled = locked;
-  $("passBtn").onclick = () => submitPrepAnswer(qIndex, false, 0, "パス", "");
+  $("passBtn").onclick = () => submitPrepAnswer(qIndex, false, 0, "パス", "", myClueIdx);
 
-  const qKey = `prep-${room.gameSeq}-${qIndex}`;
-  const submitPrepAnswer = async (idx, isCorrect, scoreDelta, displayVal, mistake) => {
+  const submitPrepAnswer = async (idx, isCorrect, scoreDelta, displayVal, mistake, clueStage) => {
     if (latestRoom?.prep?.answers?.[idx]?.[uid]) return;
     const myScore = (latestRoom.players?.[uid]?.score || 0) + scoreDelta;
     await roomRef.update({
-      [`prep/answers/${idx}/${uid}`]: { isCorrect, scoreDelta, displayVal, mistake: mistake || "", name: myName() },
+      [`prep/answers/${idx}/${uid}`]: { isCorrect, scoreDelta, displayVal, mistake: mistake || "", clueStage, name: myName() },
       [`players/${uid}/score`]: myScore
     });
   };
 
   renderAnswerArea({
-    q, qKey, locked, seedStr: "",
+    q, qKey: `prep-${room.gameSeq}-${qIndex}`, locked, seedStr: "",
     onResult: (ok, displayVal, mistake) => {
-      submitPrepAnswer(qIndex, ok, ok ? basePts : 0, displayVal, mistake);
+      submitPrepAnswer(qIndex, ok, ok ? myEffectivePts : 0, displayVal, mistake, myClueIdx);
     }
   });
 
@@ -1079,9 +1132,10 @@ function renderPrep(room, isHost) {
     $("sharedLogBox").innerHTML = playerIds.map(pid => {
       const pName = players[pid]?.name || "名無し";
       const a = roundAnswers[pid];
+      const stageNote = (q.type === "association" && a && typeof a.clueStage === "number") ? ` [ヒント${a.clueStage + 1}段階]` : "";
       if (!a) return `<div class="log-item ng">${escapeHtml(pName)}：時間切れ（+0点）</div>`;
-      if (a.isCorrect) return `<div class="log-item ok">〇 ${escapeHtml(pName)}：正解（+${a.scoreDelta}点）</div>`;
-      return `<div class="log-item ng">× ${escapeHtml(pName)}：不正解 ${a.mistake ? `（${escapeHtml(a.mistake)}）` : ""}</div>`;
+      if (a.isCorrect) return `<div class="log-item ok">〇 ${escapeHtml(pName)}：正解（+${a.scoreDelta}点）${escapeHtml(stageNote)}</div>`;
+      return `<div class="log-item ng">× ${escapeHtml(pName)}：不正解${escapeHtml(stageNote)} ${a.mistake ? `（${escapeHtml(a.mistake)}）` : ""}</div>`;
     }).join("");
     $("nextBtn").classList.remove("hidden");
     $("nextBtn").disabled = !isHost;
@@ -1202,7 +1256,7 @@ function renderPanel(room, isHost) {
 
     const certSec = document.createElement("div");
     certSec.className = "cert-section";
-    certSec.innerHTML = `<div class="genre-label" style="color:#fde68a;">検定ランダム5枠（正解+30 / 不正解-10）</div>`;
+    certSec.innerHTML = `<div class="genre-label" style="color:#fde68a;">検定ランダム5枠（正解+30 / 連想40から-5 / 不正解-10）</div>`;
     const certGrid = document.createElement("div");
     certGrid.className = "cert-grid";
     (panelState.board.certSlots || []).forEach((slot, cIdx) => {
@@ -1211,30 +1265,35 @@ function renderPanel(room, isHost) {
       btn.className = "cert-btn";
       if (slot.status === "cleared") {
         btn.classList.add("cleared");
-        btn.innerHTML = `<span>〇 ${escapeHtml(slot.certName)}</span><span class="who">${escapeHtml(slot.actorName)}</span>`;
+        const label = slot.isAssoc ? `連+${slot.gained}` : "30";
+        btn.innerHTML = `<span>〇 ${escapeHtml(slot.certName)}(${label})</span><span class="who">${escapeHtml(slot.actorName)}</span>`;
         btn.disabled = true;
       } else if (slot.status === "failed") {
         btn.classList.add("failed");
-        btn.innerHTML = `<span>× ${escapeHtml(slot.certName)}</span><span class="who">${escapeHtml(slot.actorName)}</span>`;
+        const label = slot.isAssoc ? "連-10" : "-10";
+        btn.innerHTML = `<span>× ${escapeHtml(slot.certName)}(${label})</span><span class="who">${escapeHtml(slot.actorName)}</span>`;
         btn.disabled = true;
       } else if (!slot.question) {
         btn.disabled = true;
         btn.textContent = slot.certName;
       } else {
-        btn.innerHTML = `<span>${escapeHtml(slot.certName)}</span><span>30</span>`;
+        const isAssocSlot = slot.question.type === "association";
+        btn.innerHTML = `<span>${escapeHtml(slot.certName)}</span><span>${isAssocSlot ? "連想40" : "30"}</span>`;
         btn.disabled = !isMyTurn;
         btn.onclick = async () => {
           if (!isMyTurn) return;
+          const q = slot.question;
+          const startPts = q.type === "association" ? 40 : 30;
           await roomRef.child("panel/active").set({
             kind: "cert",
             cIdx,
             basePoints: 30,
-            currentPoints: 30,
+            currentPoints: startPts,
             clueIndex: 0,
             answered: false,
             isCorrect: false,
             detail: "",
-            question: slot.question
+            question: q
           });
         };
       }
@@ -1245,20 +1304,22 @@ function renderPanel(room, isHost) {
     return;
   }
 
-  // パネル問題表示
   const act = panelState.active;
   const q = act.question;
+  const isAssoc = q.type === "association";
   $("panelHudWrap").classList.add("hidden");
   $("questionStageWrap").classList.remove("hidden");
   $("hudMode").textContent = "パネル対戦（同期）";
   $("hudProgress").textContent = act.kind === "cert" ? `${turnName}（検定枠）` : `${turnName}の番`;
-  $("hudMetricWrap").innerHTML = q.type === "association"
+  $("hudMetricWrap").innerHTML = isAssoc
     ? `連想配点: <strong>${act.currentPoints}点</strong>（誤答-10）`
-    : `配点: <strong>${act.basePoints}点</strong>（誤答-10）`;
+    : `配点: <strong>${act.kind === "cert" ? 30 : act.basePoints}点</strong>（誤答-10）`;
   $("hudScoreWrap").innerHTML = `${escapeHtml(turnName)}: <strong>${players[turnUid]?.score || 0}点</strong>`;
   $("hudGenre").textContent = q.certName || q.genre || "未分類";
   $("hudType").textContent = TYPE_LABEL[q.type] || q.type;
-  $("hudPointsBadge").textContent = act.kind === "cert" ? "検定 30点" : `${act.currentPoints}点`;
+  $("hudPointsBadge").textContent = act.kind === "cert"
+    ? (isAssoc ? `検定 連想 ${act.currentPoints}点` : "検定 30点")
+    : `${act.currentPoints}点`;
   $("hudPointsBadge").className = act.kind === "cert" ? "badge cert" : "badge";
   $("questionText").textContent = q.question || "";
 
@@ -1285,6 +1346,7 @@ function renderPanel(room, isHost) {
     if (!act.answered && (act.clueIndex || 0) + 1 < clues.length) {
       $("nextClueBtn").classList.remove("hidden");
       $("nextClueBtn").disabled = !isMyTurn;
+      $("nextClueBtn").textContent = "次の連想（-5点）";
       $("nextClueBtn").onclick = async () => {
         if (!isMyTurn || act.answered) return;
         await roomRef.child("panel/active").update({
@@ -1302,8 +1364,9 @@ function renderPanel(room, isHost) {
 
   const finishPanelTurn = async (ok, detail) => {
     if (!isMyTurn || act.answered) return;
-    const isAssocPanel = act.kind === "panel" && q.type === "association";
-    const gain = ok ? (act.kind === "cert" ? 30 : (isAssocPanel ? act.currentPoints : act.basePoints)) : -10;
+    const gain = ok
+      ? (isAssoc ? act.currentPoints : (act.kind === "cert" ? 30 : act.basePoints))
+      : -10;
     const newScore = (players[turnUid]?.score || 0) + gain;
     const upd = {
       [`players/${turnUid}/score`]: newScore,
@@ -1314,11 +1377,13 @@ function renderPanel(room, isHost) {
     if (act.kind === "cert") {
       upd[`panel/board/certSlots/${act.cIdx}/status`] = ok ? "cleared" : "failed";
       upd[`panel/board/certSlots/${act.cIdx}/actorName`] = turnName;
+      upd[`panel/board/certSlots/${act.cIdx}/isAssoc`] = isAssoc;
+      upd[`panel/board/certSlots/${act.cIdx}/gained`] = gain;
     } else {
       const base = `panel/board/rows/${act.rIdx}/tiers/${act.tIdx}/${act.pIdx}`;
       upd[`${base}/status`] = ok ? "cleared" : "failed";
       upd[`${base}/actorName`] = turnName;
-      upd[`${base}/isAssoc`] = isAssocPanel;
+      upd[`${base}/isAssoc`] = isAssoc;
       upd[`${base}/gained`] = gain;
     }
     await roomRef.update(upd);
@@ -1370,7 +1435,6 @@ function renderTower(room, isHost) {
   $("hudTimerBadge").classList.add("hidden");
   $("panelHudWrap").classList.add("hidden");
 
-  // イントロ / ボス演出
   if (tw.scene === "intro" || tw.scene === "boss") {
     $("cutsceneWrap").classList.remove("hidden");
     $("questionStageWrap").classList.add("hidden");
@@ -1479,7 +1543,6 @@ function renderTower(room, isHost) {
       return;
     }
 
-    // 全員チャレンジ型
     if (attempts[uid]) return;
     if (ok) {
       await roomRef.update({
@@ -1521,7 +1584,6 @@ function renderTower(room, isHost) {
     onResult: (ok, displayVal, mistake) => handleTowerSubmit(ok, displayVal, mistake)
   });
 
-  // 共有ログ（誤答ヒント）
   const attEntries = Object.values(attempts);
   if (attEntries.length) {
     $("sharedLogBox").classList.remove("hidden");
@@ -1791,3 +1853,4 @@ applySettingsUI(readSettingsUI());
 </script>
 </body>
 </html>
+```[cite: 1, 2]
