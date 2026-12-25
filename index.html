@@ -876,7 +876,7 @@ $("createRoomBtn").onclick = async () => {
   if (!uid) return;
   const pw = $("hostPassInput").value.trim();
   if (pw !== HOST_PASSWORD) {
-    $("roomError").textContent = "ルーム作成パスワードが違います（0180 を入力してください）。";
+    $("roomError").textContent = "ルーム作成パスワードが違います。";
     return;
   }
   const code = ($("roomInput").value.trim().toUpperCase()) || genRoomCode();
