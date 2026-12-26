@@ -485,6 +485,8 @@ const KANJI_POOL = [...new Set([...BASE_KANJI_POOL, ...EXTRA_KANJI_FROM_NAMES, .
 const DASH_CLASS = "\\u002D\\uFF0D\\u30FC\\uFF70\\u2010-\\u2015\\u2212\\uFE58\\uFE63\\u2500\\u2501";
 const DASH_RE_GLOBAL = new RegExp("[" + DASH_CLASS + "]", "g");
 const DASH_RE_SINGLE = new RegExp("[" + DASH_CLASS + "]");
+const SPECIAL_KANA_RE = /[ぁぃぅぇぉゃゅょゎァィゥェォャュョヮがぎぐげござじずぜぞだぢづでどばびぶべぼゔガギグゲゴザジズゼゾダヂヅデドバビブベボヴぱぴぷぺぽパピプペポ]/;
+const RARE_KANA_RE = /[をゐゑヲヰヱ]/;
 
 const LOBBY_BANNER_URLS = {
   prep: "https://drive.google.com/thumbnail?id=1wvzkM0NUuIE4eZ2ARo68zcKO4MRqRjPf&sz=w800",
@@ -588,19 +590,22 @@ function shuffle(arr) {
   }
   return a;
 }
-function seededShuffle(arr, seedStr) {
-  const a = arr.slice();
+function seededRand(seedStr) {
   let h = 2166136261;
   for (let i = 0; i < seedStr.length; i++) {
     h ^= seedStr.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
-  const rand = () => {
+  return () => {
     h += 0x6D2B79F5;
     let t = Math.imul(h ^ (h >>> 15), 1 | h);
     t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+function seededShuffle(arr, seedStr) {
+  const a = arr.slice();
+  const rand = seededRand(seedStr);
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
@@ -619,18 +624,108 @@ function pickPoolForChar(ch) {
   if (ch === "ゔ" || HIRA_POOL.includes(ch)) return HIRA_POOL;
   return KANJI_POOL;
 }
+function isSpecialKana(ch) {
+  return SPECIAL_KANA_RE.test(ch) || DASH_RE_SINGLE.test(ch);
+}
+function isRareKana(ch) {
+  return RARE_KANA_RE.test(ch);
+}
 function buildCharOptions(targetChar, seedStr) {
   const pool = pickPoolForChar(targetChar);
+  const isKanaPool = pool === HIRA_POOL || pool === KATA_POOL;
+
   const seen = new Set([normalizeAnswerKey(targetChar)]);
   const opts = [targetChar];
-  const src = seedStr ? seededShuffle(pool, seedStr) : shuffle(pool);
-  for (const c of src) {
-    if (opts.length >= 8) break;
+
+  if (!isKanaPool) {
+    const src = seedStr ? seededShuffle(pool, seedStr) : shuffle(pool);
+    for (const c of src) {
+      if (opts.length >= 8) break;
+      const key = normalizeAnswerKey(c);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      opts.push(c);
+    }
+    return seedStr ? seededShuffle(opts, seedStr + "_opt") : shuffle(opts);
+  }
+
+  const normalPool = [];
+  const rarePool = [];
+  const specialPool = [];
+
+  for (const c of pool) {
     const key = normalizeAnswerKey(c);
     if (!key || seen.has(key)) continue;
+    if (isSpecialKana(c)) specialPool.push(c);
+    else if (isRareKana(c)) rarePool.push(c);
+    else normalPool.push(c);
+  }
+
+  const shufNormal = seedStr ? seededShuffle(normalPool, seedStr + "_n") : shuffle(normalPool);
+  const shufRare = seedStr ? seededShuffle(rarePool, seedStr + "_r") : shuffle(rarePool);
+  const shufSpecial = seedStr ? seededShuffle(specialPool, seedStr + "_s") : shuffle(specialPool);
+
+  const rand = seedStr ? seededRand(seedStr + "_kana_cfg") : Math.random;
+
+  // ダミー7個中の特殊かな（濁音・半濁音・小文字・長音）の個数を抽選
+  // 0個: 70% / 1個: 15% / 2個: 10% / 3個以上: 5%
+  const roll = rand();
+  let specialTarget = 0;
+  if (roll < 0.70) {
+    specialTarget = 0;
+  } else if (roll < 0.85) {
+    specialTarget = 1;
+  } else if (roll < 0.95) {
+    specialTarget = 2;
+  } else {
+    const sub = rand();
+    if (sub < 0.60) specialTarget = 3;       // 全体 3.0%
+    else if (sub < 0.90) specialTarget = 4;  // 全体 1.5%
+    else specialTarget = 5;                  // 全体 0.5%
+  }
+
+  // 「を」などの低頻度文字は約1%で1枠だけ混ぜる
+  const rareHit = rand() < 0.01;
+  if (rareHit && shufRare.length && opts.length < 8) {
+    const c = shufRare[0];
+    const key = normalizeAnswerKey(c);
+    if (!seen.has(key)) {
+      seen.add(key);
+      opts.push(c);
+    }
+  }
+
+  // 特殊かなを目標個数まで追加
+  let addedSpecial = 0;
+  for (const c of shufSpecial) {
+    if (opts.length >= 8 || addedSpecial >= specialTarget) break;
+    const key = normalizeAnswerKey(c);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    opts.push(c);
+    addedSpecial++;
+  }
+
+  // 残りを通常かなで埋める
+  for (const c of shufNormal) {
+    if (opts.length >= 8) break;
+    const key = normalizeAnswerKey(c);
+    if (seen.has(key)) continue;
     seen.add(key);
     opts.push(c);
   }
+
+  // 万が一足りなければ残りのプールから穴埋め
+  for (const bucket of [shufRare, shufSpecial]) {
+    for (const c of bucket) {
+      if (opts.length >= 8) break;
+      const key = normalizeAnswerKey(c);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      opts.push(c);
+    }
+  }
+
   return seedStr ? seededShuffle(opts, seedStr + "_opt") : shuffle(opts);
 }
 
@@ -910,7 +1005,6 @@ async function buildPanelBoardFromGas(onProgress) {
           const list = (byGP[genre] && byGP[genre][pts]) || [];
           q = list[r] || null;
         }
-        // 50点やキャラ画像枠が欠損して選べなくなるのを防止
         if (!q && pool.length) {
           q = pickFallbackQuestion(pool, genre, pts, usedIds);
         }
@@ -2072,4 +2166,3 @@ applySettingsUI(readSettingsUI());
 </script>
 </body>
 </html>
-```[cite: 1, 2, 3]
