@@ -480,7 +480,8 @@ const KATA_POOL = "アイウエオカキクケコサシスセソタチツテト�
 const BASE_KANJI_POOL = "一二三四五六七八九十百千万上下中大小内外前後左右東西南北日月火水木金土山川空海花木石人男女子父母目耳口手足心気力光音色名国世界新古長短高低強弱白黒赤青黄大戦軍神王姫竜龍剣魔法時空愛夢希望闇影魂血".split("");
 const EXTRA_KANJI_FROM_NAMES = "鳴愛恵介音結仲立見榊恒夜丸灰勝本島西風鈴和有馬羽宮珀園華炎衛城朱常狡噛伸也莉夢星皇咲玲司真紅紫紺翠蒼碧澪凪暁宵瞬刻契誓祈呪魂骸覇鎮護封刃槍弓矢銃盾鎧紋印章歌詩曲舞劇鏡鍵塔城門館渦響静動".split("");
 const EXTRA_KANJI_MORE = "天地雷嵐雪氷炎焔風雲星月陽影闇光龍鳳獣騎騎士王帝皇姫妃聖魔霊妖鬼神仏剣刀弓矢盾鎧城砦塔門道旅夢幻希望絆涙笑怒哀楽命魂心技体知学問史理数化文音詩歌".split("");
-const KANJI_POOL = [...new Set([...BASE_KANJI_POOL, ...EXTRA_KANJI_FROM_NAMES, ...EXTRA_KANJI_MORE])];
+const EXTRA_KANJI_CHARA_LIST = "張々湖島村ジョー下平玲花加藤勝岸本恵玄野計小島多恵大左衛門鈴木良一和泉紫音有馬羽生まこどかケルベロスハーデスペルセポネアーカードアレクサンドアンデルセンインテグラルファルブルケウィンゲーツヘルシングウォルタードルネーズセラスヴィクトリア宜野座伸元常守朱狡噛慎也ジークハルトシーザーハムリオムジカハルグローリールシアレアグローブエミリアナツキスバルアナスタシアホーシンヴィルヘルムヴァンアストレアエキドナグランヒルテオットースーウェンガーフィールティンゼルクルシュカルステンティビーパールバトンバルガクロムウェルフェリックスアーガイルフェルトプリシラバーリエルフレデリカバウマンベアトリスヘータローペテルギウスロマネコンティペトラレイテミミユリウスユークリウスラインハルトラムレムロズワールメイザース才賀淳貴碧乃玲ベルフェゴールルシファーレヴィアタンアレクシスクリヴヴィットサムライキャリバーボラーマックス響裕太内海将宝多六花フェイリスニャンニャン阿万音鈴羽岡部倫太郎橋田至桐生萌郁漆原るか椎名まゆり牧瀬紅莉栖ナナアスタデビルークネメシスモモベリアララサタリン金色の闇結城リト美柑古手川唯黒咲芽亜西連寺春菜天条院沙姫籾岡里紗佐山レナ諸星弾早田進次郎東光太郎北斗星司伊吹翼最上静香春日未来浦部市川赤木しげる平山幸雄鷲巣巌アポロジュンリーシリウスアリシシルヴィアアリシアつぐみローゼンマイヤーピエールヴィエラリーナルーン紅麗花不動アマタソラアンディホールクレアドロセラサザンカビアンカシュレードエランゼシカウォンミコノスズシロユノハスルールカーロスラベラハリマオホセメンドーサ金竜飛丹下段平白木葉子矢吹丈力石徹エンタープライズクリーブランドジャベリンピュリファイアーベルファストユニコーンラフィー赤城明石鮎原こずえ本郷俊介安城鳴子久川鉄道宿海仁太松雪集鶴見知利子本間芽衣子シアハウリア南雲ハジメアントニオ猪木マスクマンシャルロットデュノアセシリアオルコットラウラボーデヴィッヒ篠ノ之箒織斑一夏凰鈴音アランベアードエルフリーデアルベルトナナロックベル東雲あかね井上真由子蒼月潮中村麻子白面の者ウルトラセブンエースガイアコスモスジャックゼロダイナタロウティガゾフィー三宅しのぶあたる藤波竜之介弁天面堂終太郎綾波レイ伊吹マヤ加持リョウジ葛城ミサト渚カヲル真希波マリイラストリアス青葉シゲル赤木リツコアスカラングレー相田ケンスケ使徒サハクィエルレリエルバルディエルゼルエルアラエルアルミサエルリリスサキエルシャムシエルラミエルガギエルイスラフェルマトリエル碇ゲンドウシンジ冬月コウゾウ洞木ヒカリ日向マコト鈴原トウジカスパールバルタザールメルキオスアインズウールゴウンアウラベラフィオーラアルベドコキュートスシャルティアブラッドフォールンデミウルゴスマーレベロフィオーレ大空キクひまわりもも流星きらりアリサアンチョビオレンジペコカチューシャカルパッチョダージリンナオミノンナペパロニ逸見エリカ五十鈴華秋山優花里西絹代西住まほみほ島田愛里寿武部沙織冷泉麻子伊井野ミコ四宮かぐや四条眞妃石上優早坂愛藤原千花柏木渚白銀圭御行ガメラギャオスギロンジグラジャイガーバイラスバルゴンあるるかんアルレッキーノヴィルマソーンカピタングラツィアーノギイクリストフレッシュコロンビーヌタランダリーゼロッテ橘ディアマンティーナドットーレハーレクインパンタローネフェイスレスブリゲッラカヴィッキオヴァルブレンバーナルシールベルヌイユ阿紫花英良加藤鳴海才賀エレオノール勝正二善治仲町紀之浩男信夫梁明霞ウィリアムウィルウーウェンディギャレットガドヴェドガオードカロッサジョシュアラングレンファサリナプリシラミハエルメリッサピトフーイフカ次郎アーノルドノイマンアスランザラアンドリューバルトフェルドイザークジュールカガリユラアスハキラヤマトダリダローラハチャンドラ世ディアッカエルスマンナタルバジルールニコルアマルフィフレイアルスターマリューラミアスムウラフラガラクルクレーゼラクスクライン内海俊夫来生愛瞳泪カールハインツシュナイダーロベルト本郷若林源三森崎有三石崎了大空翼日向小次郎岬太郎供奉院亞里沙校条祭桜満集真名篠宮綾瀬恙神涯楪いのりアトランティスアレキサンドリアミートウォーズマンウルフマンキン肉スグルソルジャーサンシャインジェロニモテリーマンネプチューンマンバッファローマンブラックホールブロッケンペンタゴンラーメンマンロビンマスク悪魔将軍小日向満月新月エルネスタ深海土御門九音林寧々ケロットケロルンコガエルジミータマっちヒマワリフタバロッキー虹河ラキアーニャアールストレイムヴィレッタヌゥギルバートギルフォードコーネリアブリタニアジェレミアゴットバルトジノヴァインベルグシャーリーフェネットシャルルシュナイゼルエルセシルクルーミーディートハルトリートナナリーランペルージビスマルクヴァルトシュタインユーフェミアラクシャータチャウラールルーシュロイドアスプルンドロロ皇神楽耶紅月カレン枢木スザク扇要天子藤堂鏡志郎黎星刻アシリパ杉元佐一土方歳三白石由竹アンギラスガイガンキングギドラゴジラスペースゴジラデストロイアビオランテヘドラモスララドンアリサイリーニチナアミエーラソーマシックザール雨宮リンドウ橘サクヤ藤木コウタアクアウィズクリスダスティネスフォードララティーナバニルめぐみんゆんゆん佐藤和真アーマロイドレディクリスタルボーイコブラゴブリンスレイヤー牛飼娘剣の乙女受付嬢女神官デューク東郷デイブマッカートニーミランロペット葵豹馬西川大作南原ちずる北小介浪花十三イリスシャトーブリアンマリアタチバナ桐島カンナ真宮寺さくら神崎すみれ大神一郎李紅蘭仁風無幻大和守之助矢島金太郎シフォンステラリリィ伊集院隼人冴羽獠美樹槇村香秀幸ハオ阿弥陀丸恐山アンナ麻倉葉道蓮梅宮竜之介ファウスト世オっぽコンたろジャグビージャグミージャグリーチュー助ツノっちトラっぴピエロベコたんまろ吉外星人号メフィラスザラブ巨大人型生物ウルトラマン敵性大型生物禍威獣透明怪獣ネロンガ地底禍威獣ガボラアテナシンデレラネモフィラプリシラマリアリリスナナセびん娘フリー君メッセティファニーミントクラークリオロリンズタチバナローザキャニオンバトルフィーバー救急戦隊ゴーゴーファイブ恐竜戦隊ジュウレンジャー太陽戦隊サンバルカン超獣戦隊ライブマン超電子バイオマン電子戦隊デンジマン秘密戦隊ゴレンジャーエリーゼフォンディートリッヒ一条瑛花園宮可憐桜野音羽木村清エイライルマタルユーティライネンエーリカハルトマンゲルトルートバルクホルンサーニャリトヴャクシャーロットイェーガーフランチェスカロッキーニペリーヌクロステルマンミーナディートリンデヴィルケリネットビショップ宮藤芳佳坂本美緒服部静夏ウッソーカスミキサラギフブキホムラ輝島ナイト鬼瓦鏡誠丹童子アルマ藍羽アオイルリアスナキリトシノンユウキピナクライン死銃ユナエイジセルカツークベルクーリシンセシスワンファナティオツーデュソルバートセブンレンリトゥエニセブンエルドリエサーティワンカーディナルアドミニストレータチュデルキンベクタ菊岡誠二郎ヴァサゴカザルスアリスサーティアンインカーネイトオブザラディウスイルファングザコボルトロードエギルオベイロンカガチザサムライロードクラディールザグリームアイズザスカルリーパーシリカヒースクリフユイユージオリーファリズベットターミネータースカルスタータイガーザグレートデビルスパイダーミスターノー伊達直人猛牛サムソン苗木誠モノクマ舞園さやか桑田怜恩大和田紋土霧切響子セレスティアルーデンベルク朝日奈葵大神さくらアイズヴァレンシュタインヴェルフクロッゾヘスティアベルクラネルリリルカアーデ街雄鳴造紗倉ひびき上原彩也香奏流院朱美アレキサンダーヴェイルエリスフィリウスサロメテスラヴァイオレットナインヌイブラックトレーダーみるくちゃんリリカアスタディールリンリンルンルン神無月葵水無月遥天月めぐる如月すみれ葉月クルミ飛鳥了不動明牧村美樹ジェスターダンテバージルレディアードルフラインハルトアレックスカンドリスチュワートジョセフニュートンシルヴェスターアシモフマルコスエリングラッドガルシアミッシェルデイヴス鬼塚慶次三条加奈子小町小吉膝丸燈アクセラレータアニェーゼサンクティスアレイスタークロウリーインデックスライブロラムプロヒビットラムオリアナトムソンオルソラアクィナスキャーリササーシャクロイツェフシェリークロムウェルステイルマグヌスフレンダセイヴェルンラストオーダーローラースチュアート右方のフィアンマ垣根帝督月詠小萌建宮斎字絹旗最愛五和後方のアックア御坂美琴御坂妹婚后光子佐天涙子左方のテッラ初春飾利上条当麻食蜂操祈神裂火織前方のヴェント土御門元春舞夏白井黒子麦野沈利帆風潤子風斬氷華泡浮万彬湾内絹保イーニァシェスチナクリスカビャーチェノワユウヤブリッジス篁唯依織田信長島津豊久那須与一アフロディーテギガントゼウスサイキックネコネコバサミネコホッピングハデスポセイドンジブリールステファニードーラ空初瀬いづな白アルバートウェスカークリスレッドフィールドジルバレンタインヴィルヘルミーナブラウンシュヴァイクインゲノールフリーデブルク宗谷ましろ知床鈴岬明乃立石志摩アーシアアルジェントリアスグレモリー兵藤一誠お幻お胡夷雨夜陣五郎鵜殿丈助霞刑部蛍火甲賀弦之介弾正室賀豹馬朱絹小豆蠟斎地虫十兵衛筑摩小四郎如月左衛門風待将監蓑念鬼夜叉丸薬師寺天膳陽炎朧ドンちゃんビリー田吾作弥生ちゃん葉月ちゃん羽入園崎詩音魅音古手梨花前原圭一大石蔵人鷹野三四北条沙都子竜宮レナ一色あかね黒騎れい三枝わかば四宮ひまわり二葉あおいジャムちゃんナナちゃん夢夢ちゃんエダグレーテルシェンホアソーフィヤイリーノスカヤパブロヴナダッチベニーヘンゼルレベッカリーロザリタチスネロス岡島緑郎張維新潔世一千切豹馬凪誠士郎馬狼照英蜂楽廻ガッツキャスカグリフィスコルカスジュドーゾッドピピンアイラハピラキ星人バトラーくんそらまめくんモーリーズピーくんプレキャくんうしまるにゃんまるヤバイラーふじまるくんクールポコ武藤敬司ほのかちいさいキュウべえ環いろは黒江七海やちよ秋野かえで十咎ももこ深月フェリシア水波レナオズマリーカナメバッカニアグレイスオコナージェフリーワイルダーシェリルノームハヤテインメルマンフレイヤヴィオンブレラスターンマキナ中島ミハエルブランミラージュファーリナジーナスランカリールカアンジェローニレイナプラウラーレオン三島早乙女アルト美雲ギンヌメールアリスウィッシュハートヴィクトールベルガモットカルキャロルヴァレンタインクルセイドアッシュフォードグレイスグレンしゅがーセシリアリスタノワールアウスレーゼブーモリフロストベレッタフリューゲルみるくめいぷるメリッサリュミエールスペンサールビーローズマリー三船剛一の瀬花枝音無響子五代裕作三鷹瞬四谷七尾こずえ惣一郎八神いぶき六本木朱美花梨鬼姫栗邪鬼王水花桃子林檎榎木祐介蒲生秀隆城ヶ崎ありさ生方澄青島優子洞口雄大波多野憲二浜岡猛アグナコトルアマツマガツチイビルジョーウラガンキンギギネブラクルペッコジンオウガディアブロスティガレックスドボルベルグナルガクルガハプルポッカボルボロスリオレウス怪堂茜喜多八弥次郎兵衛ヤッターマン号ドロンジョトンズラーボヤッキーシャンプー早乙女乱馬天道あかね錦木千束井ノ上たきな中原ミズキクルミ春川フキ真島ロボ太スコルピオンゼウスドンジュリアーノナポレオンバロアハーデスブラックシャフトペガサスポセイドン河井武士剣崎順香取石松高嶺竜児志那虎一城ルパン三世次元大介石川五ェ門銭形幸一峰不二子ラブちゃんロッキー犬吉親分夏侯惇元譲夏侯淵妙才関羽雲長許褚仲康源九郎義経諸葛亮孔明新免武蔵曹仁子孝孫策伯符張飛益徳典韋馬超孟起卑弥呼武蔵坊弁慶柳生三厳呂布奉先呂蒙子明趙雲子龍アベルトデスラー沖田十三古代進森雪島大介アーサーボイルアイリスヴァルカンジョゼフヴィクトルリヒトジョーカーヒナタヒカゲプリンセス火華環古達秋樽桜備象日下部新門紅丸森羅日下部相模屋紺炉武久火縄茉希尾瀬お銀黄門ちゃま格さん助さん八兵衛弥七ブリジットエヴァンス五更瑠璃高坂京介桐乃新垣あやせ田村麻奈実来栖加奈子槇島沙織イカデビルガラガランダゾル大佐ヒルカメレオンブラック将軍仮面ライダー号死神博士地獄大使狼男シャドームーンバラオムビシュム一文字隼人結城丈二山本大介城茂神敬介風見志郎本郷猛立花藤兵衛ウラタロスキンタロスデスイマジンモモタロスリュウタロスゼロノス電王おふう伊達政宗奥村助右衛門岩兵衛捨丸松風真田幸村前田慶次利家直江兼続豊臣秀吉アスモディグラウ竜ハンプティマグナメシアレギュレイス森のホラー熊魔戒樹魔戒竜魔獣装甲コダマ暗黒騎士呀黄金騎士牙狼銀牙騎士絶狼御月カオル轟天冴島鋼牙邪美白夜騎士打無雷鳴騎士破狼ウリンクジラッキーサムマリンワリンピノプルーミハエルリーゼロッテドルシア犬塚キューマ山田ライゾウ指南ショーコ時縞ハルト野火マリエ流木野サキ連坊小路アキラ宮本麗高城沙耶小室孝毒島冴子平野コータスバルリョーコテンカワアキトホシノルリミスマルユリカメグミレイナード北辰アンジェロザウパーオットーミタスカーディアスビストサイアムスベロアジンネマンダグザマックールタクヤイレイバナージリンクスブライトノアフルフロンタルマリーダクルスミコットバーチミネバラオザビリディマーセナスロニガーベイくの一ザコチビ姫デカ太郎悪代官越後屋奥方吉宗剣豪佐助忍者姫爺成歩堂龍一綾里千尋真宵春美矢張政志御剣怜侍狩魔冥アームストロングオズマ花形満左門豊作星一徹飛雄馬明子たまちゃん森田鉄雄平井銀二ヴォルフガングミッターマイヤージークフリードキルヒアイスパウルフォンオーベルシュタインヤンウェンリーユリアンミンツラインハルトローエングラムシャルロットエリザベスソロモンダヴィデヒルダアレクサンダーミレイユアントワネットレベッカワーグナー夏目カレン柳生オリヴィアクレアプロメシュームメーテル機械伯爵車掌星野鉄郎三途河カズヒロ土宮神楽白叡乱紅蓮諫山黄泉熊女将熊田工作結城友奈犬吠埼樹風三好夏凜東郷美森りん桔梗犬夜叉殺生丸珊瑚七宝神楽神無奈落日暮かごめ弥勒琥珀半蔵アクセルサーストンアドロックアネモネエウレカギジェットタルホユーキチャールズビームスデューイノヴァクドミニクソレルホランドムーンドギーレイレントンサーストントグサバトー荒巻大輔草薙素子四方川菖蒲生駒天鳥美馬無名来栖侑那逞生高須克弥キレパンダ加治木ゆみ宮永咲照原村和鷺森灼松実玄宥新子憧染谷まこ竹井久天江衣東横桃子片岡優希龍門渕透華エスカノールエリザベスリオネスキングゴウセルディアンヌバンホークマーリンメリオダスオフィーリアサルヴァドーリオリバーホーンカティアールトテレサカルステナナオヒビヤミシェーラマクファーレン陸奥鬼一出海天斗八雲フィーロマルティスフィアメルロマルクメルティラフタリアリーシアアイヴィレッド岩谷尚文川澄樹天木錬北村元康月島流星小野白菊鶴河秋水鳳凰寺紅葉幕澤桜花愛城華恋神楽ひかり喪黒福造柴田勝家織田信奈前田犬千代相良良晴竹中半兵衛蜂須賀五右衛門明智光秀お初フォーティンブラスみの吉ルイスフロイスロベルト阿倫石田三成結城秀康島左近南光坊天海柳生宗矩十兵衛茜淀君ポリマーキャシャーンテッカマンガッチャマン猿渡ゴオ葵杏奈ゲリーストライダムジャックハンマービスケットオリバマホメドアライ花山薫愚地克己独歩柴千春渋川剛気松本梢江徳川光成範馬刃牙勇次郎烈海王なつきガラリアニャムヒーキーンキッスシーララパーナジェリルキチビショウザマチャムファウトッドギネスニーギブンバーンバニングスマーベルフローズンリムルルフトアンドロメダ瞬キグナス氷河クラーケンアイザッククリュサオルクリシュナシャイナスキュライオドラゴン紫龍フェニックス一輝ペガサス星矢リュムナデスカーサ牡牛座アルデバラン牡羊座ムウ乙女座シャカ海皇ポセイドン海馬バイアン海魔女ソレント海龍カノン蟹座デスマスク魚座アフロディーテ山羊座シュラ獅子座アイオリア射手座アイオロス城戸沙織水瓶座カミュ双子座サガ天秤座童虎蠍座ミロ今川鞠氏真織田久遠信長足利一葉義輝長尾美空景虎小悪魔王太閤娘豊臣秀吉泰平女君徳川家康復讐ノ牙明智光秀カシン居士グミシロ伊達マサムネ宮本ムサシ今川ヨシモト細川ユウサイ山本カンスケ室生オウガイ小早川ヒデアキ上杉ケンシン織田ノブナガ斉藤ムラサメ石田ミツナリ千リキュウ前田トシイエ相田コタロウ足利ヨシテル大友ソウリン長宗我部モトチカ徳川イエヤス武田シンゲン豊臣ヒデヨシ北条ウジマサ明智ミツヒデモウリモトナリ立花ドウセツアダムヴァイスハウプトヴァネッサウェルエルザガリィトゥーマーンカリオストロキャロルマールスディーンハイムサンジェルマンセレナカデンツァヴナイヴナスターシャファラスユーフフィーネプレラーティマリアミカジャウカーンミラアルクレイアダラーヒム暁切歌月読調小日向未来雪音クリス天羽奏風鳴弦十郎翼立花響雲雀詠焔雅緋葛城四季紫春花雪泉叢日影斑鳩飛鳥美野里未来夜桜柳生両奈両備ヤサカ霞拳志郎章烈山張太炎劉宗武流飛燕潘光琳芒狂雲羽佐間カノン遠見真矢皆城乙姫総士真壁一騎城前時房一条凪鬼頭大龍桐島カンナ十文字颯神崎愛利紗刃渡ミカ田村源九郎源三源六八波弾百萬石嵐一目連寒河江ミチル御景ゆずき骨女輪入道閻魔あいイズクロムサリーメイプル早見たつをドサ健阿佐田哲也印南善一剣崎六郎キングラースアレクサンダーソン三島一八平八風間仁飛鳥ヴィラルカミナシモンニアテッペリンブータヨーコリットナー螺旋王ロージェノムウナギイヌバカボンパパハジメ本官さん天井昇子シオンシズミリムナーヴァランガリムルテンペスト安藤守伊藤開司一条聖也遠藤勇次佐原誠坂崎孝太郎石田光司村岡隆大槻太郎兵藤和尊和也利根川幸雄オチェリンカンジュンサンキムサンヒョクチョンユジンウタ亜門鋼太朗金木研月山習四方蓮示神代利世西尾錦笛口雛実芳村エト功善霧嶋絢都董香有馬貴将鈴屋什造藤丸くん高橋啓介涼介佐藤真子沙雪庄司慎吾須藤京一中里毅藤原拓海文太茂木なつきいずみしゅりジョディナツまどかレイコ猿渡翔マッドオタマンオロチチガママラウド幻龍斎疾風楓神無月綾音如月雪音睦月鈴音弥生音々葉月天音アランコパンダスコルドシュリンプディッカイワイシュマルハンサムパンダビューティー伊集院薫岩城波彦狂犬ノリオ鏡慶志郎轟金剛鋼鉄鋼天桜井マチ子疾風サキ粛清マダラ清澄雫青山操津軽林子挽歌巌福島十兵衛平順霧島エリカ煉獄チャッピー更科瑠夏桜沢墨七海麻美水原千鶴八重森みに木ノ下和也アグリークレアシャロンハルトマーヤレオンエルワトソンジャンヌダルクパトラブラドレキ遠山キンジ金女火野ライカ間宮あかり佐々木志乃神崎アリア星伽白雪島麒麟風魔陽菜峰理子エピソードキスショットアセロラオリオンハートアンダーブレードギロチンカッタードラマツルギー阿良々木火憐月火暦羽川翼影縫余弦臥煙伊豆湖貝木泥舟神原駿河千石撫子戦場ヶ原ひたぎ忍野メメ扇八九寺真宵斧乃木余接老倉育たまちゃんイージスそうりゅうアミバウイグルケンシロウサウザージャギシュウジュウザシュレンシンヒトキヒューイファルコフドウユダユリアラオウリハクリュウケンレイ黒王号アノスヴォルディゴードサーシャネクロンミーシャキュウべえ暁美ほむら佐倉杏子鹿目まどか巴マミ美樹さやか百江なぎさお菓子の魔女くるみ割りの魔女ナイトメアハコの魔女ベベ影の魔女志筑仁美上条恭介人魚の魔女早乙女和子ワルプルギスの夜薔薇園の魔女ヴィータザフィーラシグナムシャマルフェイトテスタロッサリインフォース高町なのは八神はやてエヴァンジェリンマクダウェルネギスプリングフィールド犬上小太郎神楽坂明日菜超鈴音アカネパーレンちゃんパトランランマシロミドリ剛崎れいな雀神パイコ能海しいな風上あやかさやかまどか楓鳴岡みいな我妻由乃天野雪輝ひびき洸アンソンスーヴィクトーリヤイヴァーノヴナセレブリャコーフエーリッヒフォンレルゲンクルトルーデルドルフターニャデグレチャフハンスゼートゥーアマテウスヨハンヴァイスメアリースーケータフミちゃんウィスパージバニャンキュウビふぶき姫キョン古泉一樹朝倉涼子朝比奈みくる長門有希涼宮ハルヒプリンセスオブザクリスタル高倉冠葉晶馬陽毬アステリアリーザマリードロシュフォールフィンエリュドラフィンティムギナミ京乃まどか花菱烈火紅麗佐古下柳小金井薫水鏡凍季也石島土門天堂地獄霧沢風子".split("");
+const KANJI_POOL = [...new Set([...BASE_KANJI_POOL, ...EXTRA_KANJI_FROM_NAMES, ...EXTRA_KANJI_MORE, ...EXTRA_KANJI_CHARA_LIST])];
 
 const DASH_CLASS = "\\u002D\\uFF0D\\u30FC\\uFF70\\u2010-\\u2015\\u2212\\uFE58\\uFE63\\u2500\\u2501";
 const DASH_RE_GLOBAL = new RegExp("[" + DASH_CLASS + "]", "g");
@@ -548,14 +549,37 @@ function updatePrefetchInfo(cfg) {
     : `事前読み込み済（一時キャッシュ）：合計 ${pool.length}問`;
 }
 
-function setLoadProgress(visible, pct = 0, label = "") {
+let lastSyncLoadPct = -1;
+let lastSyncLoadLabel = "";
+function setLoadProgress(visible, pct = 0, label = "", syncRoom = false) {
   const wrap = $("loadProgressWrap");
   wrap.classList.toggle("hidden", !visible);
-  if (!visible) return;
   const clamped = Math.max(0, Math.min(100, Math.round(pct)));
-  $("loadProgressFill").style.width = `${clamped}%`;
-  $("loadProgressPct").textContent = `${clamped}%`;
-  if (label) $("loadProgressLabel").textContent = label;
+  if (visible) {
+    $("loadProgressFill").style.width = `${clamped}%`;
+    $("loadProgressPct").textContent = `${clamped}%`;
+    if (label) $("loadProgressLabel").textContent = label;
+  }
+  if (syncRoom && roomRef && latestRoom?.hostId === uid) {
+    if (!visible) {
+      lastSyncLoadPct = -1;
+      lastSyncLoadLabel = "";
+      roomRef.child("loading").remove().catch(() => {});
+    } else if (clamped !== lastSyncLoadPct || label !== lastSyncLoadLabel) {
+      lastSyncLoadPct = clamped;
+      lastSyncLoadLabel = label;
+      roomRef.child("loading").set({ active: true, pct: clamped, label: label || "読み込み中..." }).catch(() => {});
+    }
+  }
+}
+
+function getEffectiveTimerSec(baseSec, q) {
+  const sec = Number(baseSec) || 0;
+  if (!sec || !q) return sec;
+  if (q.type !== "typing" && q.type !== "image") return sec;
+  const ans = String(Array.isArray(q.answer) ? (q.answer[0] || "") : (q.answer || "")).trim();
+  const compactLen = [...ans.replace(/\s+/g, "")].length;
+  return compactLen >= 8 ? sec + 10 : sec;
 }
 
 function normalizeDash(str) {
@@ -667,8 +691,6 @@ function buildCharOptions(targetChar, seedStr) {
 
   const rand = seedStr ? seededRand(seedStr + "_kana_cfg") : Math.random;
 
-  // ダミー7個中の特殊かな（濁音・半濁音・小文字・長音）の個数を抽選
-  // 0個: 70% / 1個: 15% / 2個: 10% / 3個以上: 5%
   const roll = rand();
   let specialTarget = 0;
   if (roll < 0.70) {
@@ -679,12 +701,11 @@ function buildCharOptions(targetChar, seedStr) {
     specialTarget = 2;
   } else {
     const sub = rand();
-    if (sub < 0.60) specialTarget = 3;       // 全体 3.0%
-    else if (sub < 0.90) specialTarget = 4;  // 全体 1.5%
-    else specialTarget = 5;                  // 全体 0.5%
+    if (sub < 0.60) specialTarget = 3;
+    else if (sub < 0.90) specialTarget = 4;
+    else specialTarget = 5;
   }
 
-  // 「を」などの低頻度文字は約1%で1枠だけ混ぜる
   const rareHit = rand() < 0.01;
   if (rareHit && shufRare.length && opts.length < 8) {
     const c = shufRare[0];
@@ -695,7 +716,6 @@ function buildCharOptions(targetChar, seedStr) {
     }
   }
 
-  // 特殊かなを目標個数まで追加
   let addedSpecial = 0;
   for (const c of shufSpecial) {
     if (opts.length >= 8 || addedSpecial >= specialTarget) break;
@@ -706,7 +726,6 @@ function buildCharOptions(targetChar, seedStr) {
     addedSpecial++;
   }
 
-  // 残りを通常かなで埋める
   for (const c of shufNormal) {
     if (opts.length >= 8) break;
     const key = normalizeAnswerKey(c);
@@ -715,7 +734,6 @@ function buildCharOptions(targetChar, seedStr) {
     opts.push(c);
   }
 
-  // 万が一足りなければ残りのプールから穴埋め
   for (const bucket of [shufRare, shufSpecial]) {
     for (const c of bucket) {
       if (opts.length >= 8) break;
@@ -1045,11 +1063,11 @@ async function buildPanelBoardFromGas(onProgress) {
 async function prefetchForSettings(cfg) {
   const key = makePrefetchKey(cfg);
   if (cfg.mode === "panel") {
-    const board = await buildPanelBoardFromGas((pct, lbl) => setLoadProgress(true, pct, lbl));
+    const board = await buildPanelBoardFromGas((pct, lbl) => setLoadProgress(true, pct, lbl, true));
     prefetchCache.set(key, { board });
     return prefetchCache.get(key);
   }
-  const pool = await fetchPoolFromGas(cfg, (pct, lbl) => setLoadProgress(true, pct, lbl));
+  const pool = await fetchPoolFromGas(cfg, (pct, lbl) => setLoadProgress(true, pct, lbl, true));
   prefetchCache.set(key, { pool });
   return prefetchCache.get(key);
 }
@@ -1134,16 +1152,16 @@ $("prefetchBtn").onclick = async () => {
   btn.disabled = true;
   startBtn.disabled = true;
   btn.textContent = "事前読み込み中...";
-  setLoadProgress(true, 5, "事前読み込みを開始...");
+  setLoadProgress(true, 5, "事前読み込みを開始...", true);
   try {
     const cfg = readSettingsUI();
     await prefetchForSettings(cfg);
     updatePrefetchInfo(cfg);
-    setLoadProgress(true, 100, "事前読み込み完了！");
+    setLoadProgress(true, 100, "事前読み込み完了！", true);
   } catch (e) {
     $("lobbyError").textContent = `事前読み込みエラー：${e.message || e}`;
   } finally {
-    setTimeout(() => setLoadProgress(false), 300);
+    setTimeout(() => setLoadProgress(false, 0, "", true), 400);
     const isHost = latestRoom?.hostId === uid;
     btn.disabled = !isHost;
     startBtn.disabled = !isHost;
@@ -1159,7 +1177,7 @@ $("startGameBtn").onclick = async () => {
   btn.disabled = true;
   preBtn.disabled = true;
   btn.textContent = "準備中...";
-  setLoadProgress(true, 5, "ゲーム開始準備中...");
+  setLoadProgress(true, 5, "ゲーム開始準備中...", true);
   try {
     const cfg = readSettingsUI();
     const players = latestRoom.players || {};
@@ -1172,7 +1190,8 @@ $("startGameBtn").onclick = async () => {
       settings: cfg,
       mode: cfg.mode,
       gameSeq: nextSeq,
-      playerOrder: order
+      playerOrder: order,
+      loading: null
     };
     order.forEach(pid => { updates[`players/${pid}/score`] = 0; });
     prepClueIndexMap = {};
@@ -1188,7 +1207,7 @@ $("startGameBtn").onclick = async () => {
         : pool;
       const deck = shuffle(filtered).slice(0, cfg.count || 10);
       if (!deck.length) throw new Error("該当する問題が0件でした。");
-      setLoadProgress(true, 95, "ルームへ配信中...");
+      setLoadProgress(true, 95, "ルームへ配信中...", true);
       Object.assign(updates, {
         phase: "playing",
         prep: {
@@ -1201,7 +1220,7 @@ $("startGameBtn").onclick = async () => {
       });
     } else if (cfg.mode === "panel") {
       const board = cached?.board ? clonePanelBoard(cached.board) : (await prefetchForSettings(cfg)).board;
-      setLoadProgress(true, 95, "ルームへ配信中...");
+      setLoadProgress(true, 95, "ルームへ配信中...", true);
       Object.assign(updates, {
         phase: "playing",
         panel: {
@@ -1215,7 +1234,7 @@ $("startGameBtn").onclick = async () => {
       const pool = cached?.pool || (await prefetchForSettings(cfg)).pool;
       const deck = buildTowerDeck(pool);
       if (!deck.length) throw new Error("該当する問題が0件でした。");
-      setLoadProgress(true, 95, "ルームへ配信中...");
+      setLoadProgress(true, 95, "ルームへ配信中...", true);
       Object.assign(updates, {
         phase: "playing",
         tower: {
@@ -1244,7 +1263,7 @@ $("startGameBtn").onclick = async () => {
   } catch (e) {
     $("lobbyError").textContent = `開始エラー：${e.message || e}`;
   } finally {
-    setTimeout(() => setLoadProgress(false), 300);
+    setTimeout(() => setLoadProgress(false, 0, "", true), 300);
     const isHost = latestRoom?.hostId === uid;
     btn.disabled = !isHost;
     preBtn.disabled = !isHost;
@@ -1273,8 +1292,9 @@ function renderPrep(room, isHost) {
   const q = prep.deck[qIndex];
   const roundAnswers = (prep.answers && prep.answers[qIndex]) || {};
   const myAns = roundAnswers[uid];
+  const effectiveTimerSec = getEffectiveTimerSec(prep.timerSec, q);
   const elapsed = prep.questionStartedAt ? Math.floor((Date.now() - prep.questionStartedAt) / 1000) : 0;
-  const timeUp = Boolean(prep.timerSec && elapsed >= prep.timerSec);
+  const timeUp = Boolean(effectiveTimerSec && elapsed >= effectiveTimerSec);
   const allAnswered = playerIds.length > 0 && playerIds.every(pid => Boolean(roundAnswers[pid]));
   const revealed = allAnswered || timeUp;
 
@@ -1301,12 +1321,13 @@ function renderPrep(room, isHost) {
   $("questionText").textContent = q.question || "";
 
   clearInterval(timerInterval);
-  if (prep.timerSec && !revealed) {
+  if (effectiveTimerSec && !revealed) {
     $("hudTimerBadge").classList.remove("hidden");
+    const bonusNote = effectiveTimerSec > (Number(prep.timerSec) || 0) ? "（8文字+10秒）" : "";
     const updateTick = () => {
       const e = Math.floor((Date.now() - prep.questionStartedAt) / 1000);
-      const rem = Math.max(0, prep.timerSec - e);
-      $("hudTimerBadge").textContent = `残り ${rem}秒`;
+      const rem = Math.max(0, effectiveTimerSec - e);
+      $("hudTimerBadge").textContent = `残り ${rem}秒${bonusNote}`;
       if (rem <= 0) { clearInterval(timerInterval); renderPrep(latestRoom, latestRoom.hostId === uid); }
     };
     updateTick();
@@ -1559,7 +1580,7 @@ function renderPanel(room, isHost) {
   const act = panelState.active;
   const q = act.question;
   const isAssoc = q.type === "association";
-  const panelTimerSec = Number(panelState.timerSec || 0);
+  const panelTimerSec = getEffectiveTimerSec(panelState.timerSec, q);
 
   $("panelHudWrap").classList.add("hidden");
   $("questionStageWrap").classList.remove("hidden");
@@ -1607,10 +1628,11 @@ function renderPanel(room, isHost) {
 
   if (panelTimerSec && !act.answered && act.startedAt) {
     $("hudTimerBadge").classList.remove("hidden");
+    const bonusNote = panelTimerSec > (Number(panelState.timerSec) || 0) ? "（8文字+10秒）" : "";
     const updateTick = () => {
       const e = Math.floor((Date.now() - act.startedAt) / 1000);
       const rem = Math.max(0, panelTimerSec - e);
-      $("hudTimerBadge").textContent = `残り ${rem}秒`;
+      $("hudTimerBadge").textContent = `残り ${rem}秒${bonusNote}`;
       if (rem <= 0) {
         clearInterval(timerInterval);
         if (isMyTurn || isHost) finishPanelTurn(false, "時間切れ");
@@ -1750,7 +1772,7 @@ function renderTower(room, isHost) {
   const attempts = tw.attempts || {};
   const myAttempt = attempts[uid];
   const resolved = Boolean(tw.resolved);
-  const towerTimerSec = Number(tw.timerSec || 0);
+  const towerTimerSec = getEffectiveTimerSec(tw.timerSec, q);
 
   $("hudMode").textContent = isRepOne ? "階層（代表1人決定）" : "階層（全員チャレンジ）";
   $("hudProgress").textContent = `${q.floor}F / ${TOWER_MAX_FLOOR}F${q.isBoss ? `（${q.bossLabel}）` : ""}`;
@@ -1764,10 +1786,11 @@ function renderTower(room, isHost) {
 
   if (towerTimerSec && !resolved && tw.questionStartedAt) {
     $("hudTimerBadge").classList.remove("hidden");
+    const bonusNote = towerTimerSec > (Number(tw.timerSec) || 0) ? "（8文字+10秒）" : "";
     const updateTick = () => {
       const e = Math.floor((Date.now() - tw.questionStartedAt) / 1000);
       const rem = Math.max(0, towerTimerSec - e);
-      $("hudTimerBadge").textContent = `残り ${rem}秒`;
+      $("hudTimerBadge").textContent = `残り ${rem}秒${bonusNote}`;
       if (rem <= 0) {
         clearInterval(timerInterval);
         if (isHost && !resolved) {
@@ -2142,6 +2165,11 @@ function renderRoom(room) {
     setSettingsDisabled(!isHost);
     $("prefetchBtn").disabled = !isHost;
     $("startGameBtn").disabled = !isHost;
+    if (room.loading && room.loading.active) {
+      setLoadProgress(true, room.loading.pct || 0, room.loading.label || "ホストが問題を読み込み中...", false);
+    } else if (!isHost) {
+      setLoadProgress(false);
+    }
     $("playersBox").innerHTML = Object.entries(room.players || {}).map(([pid, p]) => `
       <div class="player-tile">
         <div><strong>${escapeHtml(p.name || "名無し")}</strong> ${pid === room.hostId ? "👑" : ""}</div>
