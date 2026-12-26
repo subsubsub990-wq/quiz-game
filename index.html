@@ -259,6 +259,32 @@
             <option value="90">90秒</option>
           </select>
         </div>
+        <div id="panelTimerWrap" class="hidden">
+          <label for="panelTimerSelect">パネル 制限時間</label>
+          <select id="panelTimerSelect">
+            <option value="0" selected>なし</option>
+            <option value="30">30秒</option>
+            <option value="60">60秒</option>
+            <option value="90">90秒</option>
+          </select>
+        </div>
+        <div id="towerTimerWrap" class="hidden">
+          <label for="towerTimerSelect">階層 制限時間</label>
+          <select id="towerTimerSelect">
+            <option value="0" selected>なし</option>
+            <option value="30">30秒</option>
+            <option value="60">60秒</option>
+            <option value="90">90秒</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="panelOrderWrap" class="hidden">
+        <label for="panelOrderSelect">パネル 回答順</label>
+        <select id="panelOrderSelect">
+          <option value="order" selected>参加順（固定）</option>
+          <option value="random">ランダム（開始時にシャッフル）</option>
+        </select>
       </div>
 
       <div id="prepTowerCommonWrap" class="stack">
@@ -449,11 +475,12 @@ const FULL_ALPHA_UPPER_POOL = "ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰ�
 const FULL_ALPHA_LOWER_POOL = "ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ".split("");
 const DIGIT_POOL = "0123456789".split("");
 const FULL_DIGIT_POOL = "０１２３４５６７８９".split("");
-const HIRA_POOL = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜそだぢづでどばびぶべぼぱぴぷぺぽぁぃぅぇぉゃゅょっ".split("");
-const KATA_POOL = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポァィゥェォャュョッー－-ｰ".split("");
+const HIRA_POOL = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜそだぢづでどばびぶべぼぱぴぷぺぽぁぃぅぇぉゃゅょっゔ".split("");
+const KATA_POOL = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポァィゥェォャュョッヴー－-ｰ".split("");
 const BASE_KANJI_POOL = "一二三四五六七八九十百千万上下中大小内外前後左右東西南北日月火水木金土山川空海花木石人男女子父母目耳口手足心気力光音色名国世界新古長短高低強弱白黒赤青黄大戦軍神王姫竜龍剣魔法時空愛夢希望闇影魂血".split("");
 const EXTRA_KANJI_FROM_NAMES = "鳴愛恵介音結仲立見榊恒夜丸灰勝本島西風鈴和有馬羽宮珀園華炎衛城朱常狡噛伸也莉夢星皇咲玲司真紅紫紺翠蒼碧澪凪暁宵瞬刻契誓祈呪魂骸覇鎮護封刃槍弓矢銃盾鎧紋印章歌詩曲舞劇鏡鍵塔城門館渦響静動".split("");
-const KANJI_POOL = [...new Set([...BASE_KANJI_POOL, ...EXTRA_KANJI_FROM_NAMES])];
+const EXTRA_KANJI_MORE = "天地雷嵐雪氷炎焔風雲星月陽影闇光龍鳳獣騎騎士王帝皇姫妃聖魔霊妖鬼神仏剣刀弓矢盾鎧城砦塔門道旅夢幻希望絆涙笑怒哀楽命魂心技体知学問史理数化文音詩歌".split("");
+const KANJI_POOL = [...new Set([...BASE_KANJI_POOL, ...EXTRA_KANJI_FROM_NAMES, ...EXTRA_KANJI_MORE])];
 
 const DASH_CLASS = "\\u002D\\uFF0D\\u30FC\\uFF70\\u2010-\\u2015\\u2212\\uFE58\\uFE63\\u2500\\u2501";
 const DASH_RE_GLOBAL = new RegExp("[" + DASH_CLASS + "]", "g");
@@ -488,7 +515,6 @@ const TOWER_MAX_FLOOR = 122;
 
 const $ = (id) => document.getElementById(id);
 
-// タブ／ブラウザを閉じたら消えるメモリ一時キャッシュ
 const prefetchCache = new Map();
 
 function makePrefetchKey(cfg) {
@@ -589,8 +615,8 @@ function pickPoolForChar(ch) {
   if (/[a-z]/.test(ch)) return ALPHA_LOWER_POOL;
   if (/[Ａ-Ｚ]/.test(ch)) return FULL_ALPHA_UPPER_POOL;
   if (/[ａ-ｚ]/.test(ch)) return FULL_ALPHA_LOWER_POOL;
-  if (DASH_RE_SINGLE.test(ch) || KATA_POOL.includes(ch)) return KATA_POOL;
-  if (HIRA_POOL.includes(ch)) return HIRA_POOL;
+  if (DASH_RE_SINGLE.test(ch) || ch === "ヴ" || KATA_POOL.includes(ch)) return KATA_POOL;
+  if (ch === "ゔ" || HIRA_POOL.includes(ch)) return HIRA_POOL;
   return KANJI_POOL;
 }
 function buildCharOptions(targetChar, seedStr) {
@@ -621,6 +647,7 @@ let typingState = null;
 let multiPicked = new Set();
 let orderChosen = [];
 let prepClueIndexMap = {};
+let lastSyncedTypingSig = "";
 
 function getChecked(id) { return [...document.querySelectorAll(`#${id} input:checked`)].map(i => i.value); }
 function setChecked(id, vals) {
@@ -647,6 +674,9 @@ function readSettingsUI() {
   return {
     mode: $("gameModeSelect").value,
     prepTimerSec: Number($("prepTimerSelect").value) || 0,
+    panelTimerSec: Number($("panelTimerSelect").value) || 0,
+    towerTimerSec: Number($("towerTimerSelect").value) || 0,
+    panelOrderMode: $("panelOrderSelect").value || "order",
     genres: getChecked("genreChecks"),
     certs: getChecked("certChecks"),
     types: getChecked("typeChecks"),
@@ -661,6 +691,9 @@ function applySettingsUI(cfg) {
   const mode = cfg.mode || "prep";
   $("gameModeSelect").value = mode;
   $("prepTimerSelect").value = String(cfg.prepTimerSec ?? 60);
+  $("panelTimerSelect").value = String(cfg.panelTimerSec ?? 0);
+  $("towerTimerSelect").value = String(cfg.towerTimerSec ?? 0);
+  $("panelOrderSelect").value = cfg.panelOrderMode || "order";
   $("towerLifeSelect").value = String(cfg.life ?? 3);
   setChecked("genreChecks", cfg.genres || []);
   setChecked("certChecks", cfg.certs || []);
@@ -671,6 +704,9 @@ function applySettingsUI(cfg) {
     b.classList.toggle("active", Number(b.dataset.count) === localPrepCount);
   });
   $("prepTimerWrap").classList.toggle("hidden", mode !== "prep");
+  $("panelTimerWrap").classList.toggle("hidden", mode !== "panel");
+  $("towerTimerWrap").classList.toggle("hidden", mode !== "tower");
+  $("panelOrderWrap").classList.toggle("hidden", mode !== "panel");
   $("prepTowerCommonWrap").classList.toggle("hidden", mode === "panel");
   $("prepOnlyWrap").classList.toggle("hidden", mode !== "prep");
   $("towerOnlyWrap").classList.toggle("hidden", mode !== "tower");
@@ -704,7 +740,7 @@ document.querySelectorAll("#prepCountTabs .choice-tab-btn").forEach(btn => {
     pushHostSettings();
   });
 });
-["gameModeSelect", "prepTimerSelect", "towerLifeSelect", "genreChecks", "certChecks", "typeChecks", "pointsChecks"].forEach(id => {
+["gameModeSelect", "prepTimerSelect", "panelTimerSelect", "towerTimerSelect", "panelOrderSelect", "towerLifeSelect", "genreChecks", "certChecks", "typeChecks", "pointsChecks"].forEach(id => {
   $(id).addEventListener("change", () => {
     if (!applyingRemote && latestRoom?.hostId === uid) {
       applySettingsUI(readSettingsUI());
@@ -786,6 +822,17 @@ function clonePanelBoard(board) {
   return JSON.parse(JSON.stringify(board));
 }
 
+function pickFallbackQuestion(pool, genre, points, usedIds) {
+  const candidates = pool.filter(q => !usedIds.has(q.id || q.question));
+  const sameGenre = candidates.filter(q => q.genre === genre);
+  const picked = sameGenre[0] || candidates[0] || pool[0] || null;
+  if (picked) {
+    usedIds.add(picked.id || picked.question);
+    return { ...picked, genre, points };
+  }
+  return null;
+}
+
 function buildTowerFloorSpec(floor) {
   const boss = BOSS_CONFIG[floor];
   if (boss) return { isBoss: true, bossLabel: boss.label, points: boss.points };
@@ -814,49 +861,34 @@ function buildTowerDeck(pool) {
 
 async function buildPanelBoardFromGas(onProgress) {
   const types = BASE_TYPES.concat(["image"]);
-  const params = new URLSearchParams({ action: "panel", types: types.join(",") });
-  try {
-    if (onProgress) onProgress(30, "パネル盤面データを取得中...");
-    const res = await fetch(`${GAS_API_URL}?${params.toString()}`);
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.panelMap) {
-        if (onProgress) onProgress(85, "パネル盤面を構築中...");
-        const rows = GENRES.map(genre => {
-          const rowsCount = genre === "キャラ画像" ? 2 : 1;
-          const tiers = [];
-          for (let r = 0; r < rowsCount; r++) {
-            tiers.push([10, 20, 30, 40, 50].map(pts => {
-              const list = (data.panelMap[genre] && data.panelMap[genre][pts]) || [];
-              return { id: `${genre}-${r}-${pts}`, genre, rowIndex: r, points: pts, question: list[r] ? sanitizeQuestion(list[r]) : null, status: "open", actorName: "", isAssoc: false, gained: 0 };
-            }));
-          }
-          return { genre, tiers };
-        });
-        const certSlots = (data.certSlots || []).slice(0, 5).map(s => ({
-          ...s,
-          question: s.question ? sanitizeQuestion(s.question) : null,
-          status: "open",
-          actorName: "",
-          isAssoc: false,
-          gained: 0
-        }));
-        return { rows, certSlots };
-      }
-    }
-  } catch (e) {}
-
   const pool = [];
   for (let i = 0; i < types.length; i++) {
     const t = types[i];
-    if (onProgress) onProgress(15 + ((i + 1) / types.length) * 65, `${TYPE_LABEL[t] || t} を取得中 (${i + 1}/${types.length})`);
+    if (onProgress) onProgress(15 + ((i + 1) / types.length) * 60, `${TYPE_LABEL[t] || t} を取得中 (${i + 1}/${types.length})`);
     const p = new URLSearchParams({ action: "load", type: t, genres: GENRES.join(","), certs: "" });
     const r = await fetch(`${GAS_API_URL}?${p.toString()}`);
     if (!r.ok) continue;
     const d = await r.json();
     if (d && Array.isArray(d.items)) pool.push(...d.items.map(sanitizeQuestion));
   }
-  if (onProgress) onProgress(88, "パネル盤面を振り分け中...");
+
+  let dataPanelMap = null;
+  let dataCertSlots = null;
+  try {
+    if (onProgress) onProgress(80, "パネル盤面データを取得中...");
+    const params = new URLSearchParams({ action: "panel", types: types.join(",") });
+    const res = await fetch(`${GAS_API_URL}?${params.toString()}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.panelMap) {
+        dataPanelMap = data.panelMap;
+        dataCertSlots = data.certSlots || [];
+      }
+    }
+  } catch (e) {}
+
+  if (onProgress) onProgress(90, "パネル盤面を振り分け中...");
+  const usedIds = new Set();
   const byGP = {};
   shuffle(pool).forEach(q => {
     const g = q.genre || "未分類";
@@ -865,29 +897,53 @@ async function buildPanelBoardFromGas(onProgress) {
     if (!byGP[g][pt]) byGP[g][pt] = [];
     byGP[g][pt].push(q);
   });
+
   const rows = GENRES.map(genre => {
     const rowsCount = genre === "キャラ画像" ? 2 : 1;
     const tiers = [];
     for (let r = 0; r < rowsCount; r++) {
       tiers.push([10, 20, 30, 40, 50].map(pts => {
-        const list = (byGP[genre] && byGP[genre][pts]) || [];
-        return { id: `${genre}-${r}-${pts}`, genre, rowIndex: r, points: pts, question: list[r] || null, status: "open", actorName: "", isAssoc: false, gained: 0 };
+        let q = null;
+        if (dataPanelMap && dataPanelMap[genre] && Array.isArray(dataPanelMap[genre][pts]) && dataPanelMap[genre][pts][r]) {
+          q = sanitizeQuestion(dataPanelMap[genre][pts][r]);
+        } else {
+          const list = (byGP[genre] && byGP[genre][pts]) || [];
+          q = list[r] || null;
+        }
+        // 50点やキャラ画像枠が欠損して選べなくなるのを防止
+        if (!q && pool.length) {
+          q = pickFallbackQuestion(pool, genre, pts, usedIds);
+        }
+        if (q) usedIds.add(q.id || q.question);
+        return { id: `${genre}-${r}-${pts}`, genre, rowIndex: r, points: pts, question: q, status: "open", actorName: "", isAssoc: false, gained: 0 };
       }));
     }
     return { genre, tiers };
   });
-  const certPool = shuffle(pool.filter(q => q.certName));
-  const certSlots = [];
-  for (let i = 0; i < 5; i++) {
-    const q = certPool[i] || null;
-    certSlots.push({
-      certName: q ? q.certName : `検定${i + 1}`,
-      question: q,
+
+  let certSlots = [];
+  if (Array.isArray(dataCertSlots) && dataCertSlots.length) {
+    certSlots = dataCertSlots.slice(0, 5).map(s => ({
+      ...s,
+      question: s.question ? sanitizeQuestion(s.question) : null,
       status: "open",
       actorName: "",
       isAssoc: false,
       gained: 0
-    });
+    }));
+  } else {
+    const certPool = shuffle(pool.filter(q => q.certName));
+    for (let i = 0; i < 5; i++) {
+      const q = certPool[i] || null;
+      certSlots.push({
+        certName: q ? q.certName : `検定${i + 1}`,
+        question: q,
+        status: "open",
+        actorName: "",
+        isAssoc: false,
+        gained: 0
+      });
+    }
   }
   return { rows, certSlots };
 }
@@ -1013,7 +1069,10 @@ $("startGameBtn").onclick = async () => {
   try {
     const cfg = readSettingsUI();
     const players = latestRoom.players || {};
-    const order = Object.keys(players);
+    let order = Object.keys(players);
+    if (cfg.mode === "panel" && cfg.panelOrderMode === "random") {
+      order = shuffle(order);
+    }
     const nextSeq = (latestRoom.gameSeq || 0) + 1;
     const updates = {
       settings: cfg,
@@ -1023,6 +1082,7 @@ $("startGameBtn").onclick = async () => {
     };
     order.forEach(pid => { updates[`players/${pid}/score`] = 0; });
     prepClueIndexMap = {};
+    lastSyncedTypingSig = "";
 
     const cacheKey = makePrefetchKey(cfg);
     const cached = prefetchCache.get(cacheKey);
@@ -1053,6 +1113,7 @@ $("startGameBtn").onclick = async () => {
         panel: {
           board,
           turnIndex: 0,
+          timerSec: cfg.panelTimerSec || 0,
           active: null
         }
       });
@@ -1066,6 +1127,8 @@ $("startGameBtn").onclick = async () => {
         tower: {
           deck,
           qIndex: 0,
+          timerSec: cfg.towerTimerSec || 0,
+          questionStartedAt: Date.now(),
           life: cfg.life || 3,
           maxLife: cfg.life || 3,
           reachedFloor: 0,
@@ -1204,7 +1267,12 @@ function renderPrep(room, isHost) {
   };
 
   renderAnswerArea({
-    q, qKey: `prep-${room.gameSeq}-${qIndex}`, locked, seedStr: "",
+    q,
+    qKey: `prep-${room.gameSeq}-${qIndex}`,
+    locked,
+    seedStr: `${room.gameSeq}-${qIndex}`,
+    externalTyping: null,
+    onTypingProgress: null,
     onResult: (ok, displayVal, mistake) => {
       submitPrepAnswer(qIndex, ok, ok ? myEffectivePts : 0, displayVal, mistake, myClueIdx);
     }
@@ -1326,6 +1394,8 @@ function renderPanel(room, isHost) {
                 basePoints: p.points,
                 currentPoints: startPts,
                 clueIndex: 0,
+                startedAt: Date.now(),
+                typingProgress: null,
                 answered: false,
                 isCorrect: false,
                 detail: "",
@@ -1343,7 +1413,7 @@ function renderPanel(room, isHost) {
 
     const certSec = document.createElement("div");
     certSec.className = "cert-section";
-    certSec.innerHTML = `<div class="genre-label" style="color:#fde68a;">検定ランダム5枠（正解+30 / 連想40から-5 / 不正解-10）</div>`;
+    certSec.innerHTML = `<div class="genre-label" style="color:#fde68a;">検定ランダム5枠</div>`;
     const certGrid = document.createElement("div");
     certGrid.className = "cert-grid";
     (panelState.board.certSlots || []).forEach((slot, cIdx) => {
@@ -1357,15 +1427,14 @@ function renderPanel(room, isHost) {
         btn.disabled = true;
       } else if (slot.status === "failed") {
         btn.classList.add("failed");
-        const label = slot.isAssoc ? "連-10" : "-10";
+        const label = slot.isAssoc ? `連-10` : "-10";
         btn.innerHTML = `<span>× ${escapeHtml(slot.certName)}(${label})</span><span class="who">${escapeHtml(slot.actorName)}</span>`;
         btn.disabled = true;
       } else if (!slot.question) {
         btn.disabled = true;
         btn.textContent = slot.certName;
       } else {
-        const isAssocSlot = slot.question.type === "association";
-        btn.innerHTML = `<span>${escapeHtml(slot.certName)}</span><span>${isAssocSlot ? "連想40" : "30"}</span>`;
+        btn.innerHTML = `<span>${escapeHtml(slot.certName)}</span>`;
         btn.disabled = !isMyTurn;
         btn.onclick = async () => {
           if (!isMyTurn) return;
@@ -1377,6 +1446,8 @@ function renderPanel(room, isHost) {
             basePoints: 30,
             currentPoints: startPts,
             clueIndex: 0,
+            startedAt: Date.now(),
+            typingProgress: null,
             answered: false,
             isCorrect: false,
             detail: "",
@@ -1394,6 +1465,8 @@ function renderPanel(room, isHost) {
   const act = panelState.active;
   const q = act.question;
   const isAssoc = q.type === "association";
+  const panelTimerSec = Number(panelState.timerSec || 0);
+
   $("panelHudWrap").classList.add("hidden");
   $("questionStageWrap").classList.remove("hidden");
   $("hudMode").textContent = "パネル対戦（同期）";
@@ -1409,6 +1482,51 @@ function renderPanel(room, isHost) {
     : `${act.currentPoints}点`;
   $("hudPointsBadge").className = act.kind === "cert" ? "badge cert" : "badge";
   $("questionText").textContent = q.question || "";
+
+  const finishPanelTurn = async (ok, detail) => {
+    if (act.answered) return;
+    if (!isMyTurn && !(detail === "時間切れ" && isHost)) return;
+    const gain = ok
+      ? (isAssoc ? act.currentPoints : (act.kind === "cert" ? 30 : act.basePoints))
+      : -10;
+    const newScore = (players[turnUid]?.score || 0) + gain;
+    const upd = {
+      [`players/${turnUid}/score`]: newScore,
+      "panel/active/answered": true,
+      "panel/active/isCorrect": ok,
+      "panel/active/detail": detail || ""
+    };
+    if (act.kind === "cert") {
+      upd[`panel/board/certSlots/${act.cIdx}/status`] = ok ? "cleared" : "failed";
+      upd[`panel/board/certSlots/${act.cIdx}/actorName`] = turnName;
+      upd[`panel/board/certSlots/${act.cIdx}/isAssoc`] = isAssoc;
+      upd[`panel/board/certSlots/${act.cIdx}/gained`] = gain;
+    } else {
+      const base = `panel/board/rows/${act.rIdx}/tiers/${act.tIdx}/${act.pIdx}`;
+      upd[`${base}/status`] = ok ? "cleared" : "failed";
+      upd[`${base}/actorName`] = turnName;
+      upd[`${base}/isAssoc`] = isAssoc;
+      upd[`${base}/gained`] = gain;
+    }
+    await roomRef.update(upd);
+  };
+
+  if (panelTimerSec && !act.answered && act.startedAt) {
+    $("hudTimerBadge").classList.remove("hidden");
+    const updateTick = () => {
+      const e = Math.floor((Date.now() - act.startedAt) / 1000);
+      const rem = Math.max(0, panelTimerSec - e);
+      $("hudTimerBadge").textContent = `残り ${rem}秒`;
+      if (rem <= 0) {
+        clearInterval(timerInterval);
+        if (isMyTurn || isHost) finishPanelTurn(false, "時間切れ");
+      }
+    };
+    updateTick();
+    timerInterval = setInterval(updateTick, 500);
+  } else {
+    $("hudTimerBadge").classList.add("hidden");
+  }
 
   if (!isMyTurn) {
     $("stageWatchNote").classList.remove("hidden");
@@ -1449,33 +1567,6 @@ function renderPanel(room, isHost) {
     $("nextClueBtn").classList.add("hidden");
   }
 
-  const finishPanelTurn = async (ok, detail) => {
-    if (!isMyTurn || act.answered) return;
-    const gain = ok
-      ? (isAssoc ? act.currentPoints : (act.kind === "cert" ? 30 : act.basePoints))
-      : -10;
-    const newScore = (players[turnUid]?.score || 0) + gain;
-    const upd = {
-      [`players/${turnUid}/score`]: newScore,
-      "panel/active/answered": true,
-      "panel/active/isCorrect": ok,
-      "panel/active/detail": detail || ""
-    };
-    if (act.kind === "cert") {
-      upd[`panel/board/certSlots/${act.cIdx}/status`] = ok ? "cleared" : "failed";
-      upd[`panel/board/certSlots/${act.cIdx}/actorName`] = turnName;
-      upd[`panel/board/certSlots/${act.cIdx}/isAssoc`] = isAssoc;
-      upd[`panel/board/certSlots/${act.cIdx}/gained`] = gain;
-    } else {
-      const base = `panel/board/rows/${act.rIdx}/tiers/${act.tIdx}/${act.pIdx}`;
-      upd[`${base}/status`] = ok ? "cleared" : "failed";
-      upd[`${base}/actorName`] = turnName;
-      upd[`${base}/isAssoc`] = isAssoc;
-      upd[`${base}/gained`] = gain;
-    }
-    await roomRef.update(upd);
-  };
-
   $("passBtn").classList.toggle("hidden", act.answered);
   $("passBtn").disabled = !isMyTurn || act.answered;
   $("passBtn").onclick = () => finishPanelTurn(false, "パス");
@@ -1485,6 +1576,13 @@ function renderPanel(room, isHost) {
     qKey: `panel-${room.gameSeq}-${act.kind}-${act.rIdx || 0}-${act.tIdx || 0}-${act.pIdx || 0}-${act.cIdx || 0}`,
     locked: !isMyTurn || act.answered,
     seedStr: `${room.gameSeq}-${turnIdx}`,
+    externalTyping: !isMyTurn ? act.typingProgress : null,
+    onTypingProgress: isMyTurn ? (prog) => {
+      const sig = JSON.stringify(prog);
+      if (sig === lastSyncedTypingSig) return;
+      lastSyncedTypingSig = sig;
+      roomRef.child("panel/active/typingProgress").set(prog);
+    } : null,
     onResult: (ok, displayVal, mistake) => finishPanelTurn(ok, mistake || "")
   });
 
@@ -1500,6 +1598,7 @@ function renderPanel(room, isHost) {
     $("nextBtn").textContent = "パネルに戻る";
     $("nextBtn").onclick = async () => {
       if (!(isMyTurn || isHost)) return;
+      lastSyncedTypingSig = "";
       await roomRef.update({
         "panel/active": null,
         "panel/turnIndex": (turnIdx + 1) % Math.max(1, order.length)
@@ -1542,6 +1641,7 @@ function renderTower(room, isHost) {
       if (!isHost) return;
       await roomRef.update({
         "tower/scene": "play",
+        "tower/questionStartedAt": Date.now(),
         "tower/bossBriefedFloor": q.floor
       });
     };
@@ -1556,6 +1656,7 @@ function renderTower(room, isHost) {
   const attempts = tw.attempts || {};
   const myAttempt = attempts[uid];
   const resolved = Boolean(tw.resolved);
+  const towerTimerSec = Number(tw.timerSec || 0);
 
   $("hudMode").textContent = isRepOne ? "階層（代表1人決定）" : "階層（全員チャレンジ）";
   $("hudProgress").textContent = `${q.floor}F / ${TOWER_MAX_FLOOR}F${q.isBoss ? `（${q.bossLabel}）` : ""}`;
@@ -1566,6 +1667,30 @@ function renderTower(room, isHost) {
   $("hudPointsBadge").textContent = q.isBoss ? `${q.bossLabel} / ${q.floorPoints}点` : `${q.floorPoints}点`;
   $("hudPointsBadge").className = q.isBoss ? "badge boss" : "badge";
   $("questionText").textContent = q.question || "";
+
+  if (towerTimerSec && !resolved && tw.questionStartedAt) {
+    $("hudTimerBadge").classList.remove("hidden");
+    const updateTick = () => {
+      const e = Math.floor((Date.now() - tw.questionStartedAt) / 1000);
+      const rem = Math.max(0, towerTimerSec - e);
+      $("hudTimerBadge").textContent = `残り ${rem}秒`;
+      if (rem <= 0) {
+        clearInterval(timerInterval);
+        if (isHost && !resolved) {
+          roomRef.update({
+            "tower/resolved": true,
+            "tower/resolvedOk": false,
+            "tower/resolvedText": "制限時間切れ… 被弾（ライフ-1）",
+            "tower/life": Math.max(0, tw.life - 1)
+          });
+        }
+      }
+    };
+    updateTick();
+    timerInterval = setInterval(updateTick, 500);
+  } else {
+    $("hudTimerBadge").classList.add("hidden");
+  }
 
   if (q.type === "image" && q.imageUrl) {
     $("imageStage").classList.remove("hidden");
@@ -1668,6 +1793,8 @@ function renderTower(room, isHost) {
     qKey: `tower-${room.gameSeq}-${tw.qIndex}`,
     locked,
     seedStr: `${room.gameSeq}-${tw.qIndex}`,
+    externalTyping: null,
+    onTypingProgress: null,
     onResult: (ok, displayVal, mistake) => handleTowerSubmit(ok, displayVal, mistake)
   });
 
@@ -1702,6 +1829,7 @@ function renderTower(room, isHost) {
       await roomRef.update({
         "tower/qIndex": nextIdx,
         "tower/scene": needBossScene ? "boss" : "play",
+        "tower/questionStartedAt": Date.now(),
         "tower/clueIndex": 0,
         "tower/resolved": false,
         "tower/resolvedOk": false,
@@ -1717,7 +1845,7 @@ function renderTower(room, isHost) {
   }
 }
 
-function renderAnswerArea({ q, qKey, locked, seedStr, onResult }) {
+function renderAnswerArea({ q, qKey, locked, seedStr, externalTyping, onTypingProgress, onResult }) {
   const area = $("answerArea");
   if (localQKey !== qKey) {
     localQKey = qKey;
@@ -1740,11 +1868,13 @@ function renderAnswerArea({ q, qKey, locked, seedStr, onResult }) {
       area.innerHTML = "";
       const prog = document.createElement("div");
       prog.className = "typing-progress";
+      const viewTyped = (externalTyping && Array.isArray(externalTyping.typed)) ? externalTyping.typed : typingState.typed;
+      const viewPos = (externalTyping && typeof externalTyping.pos === "number") ? externalTyping.pos : typingState.pos;
       chars.forEach((ch, idx) => {
         const slot = document.createElement("div");
         if (isPunctuationChar(ch)) { slot.className = "slot punct"; slot.textContent = ch; }
-        else if (typingState.typed[idx]) { slot.className = "slot filled"; slot.textContent = typingState.typed[idx]; }
-        else if (idx === typingState.pos) { slot.className = "slot current"; slot.textContent = "？"; }
+        else if (viewTyped[idx]) { slot.className = "slot filled"; slot.textContent = viewTyped[idx]; }
+        else if (idx === viewPos) { slot.className = "slot current"; slot.textContent = "？"; }
         else { slot.className = "slot"; slot.textContent = "・"; }
         prog.appendChild(slot);
       });
@@ -1773,6 +1903,7 @@ function renderAnswerArea({ q, qKey, locked, seedStr, onResult }) {
           typingState.typed[typingState.pos] = opt;
           typingState.pos += 1;
           while (typingState.pos < chars.length && isPunctuationChar(chars[typingState.pos])) typingState.pos += 1;
+          if (onTypingProgress) onTypingProgress({ pos: typingState.pos, typed: typingState.typed });
           if (typingState.pos >= chars.length) {
             typingState.done = true;
             onResult(true, getAnswerText(q), "");
@@ -1804,7 +1935,7 @@ function renderAnswerArea({ q, qKey, locked, seedStr, onResult }) {
   } else if (q.type === "choice4" || q.type === "association") {
     const grid = document.createElement("div");
     grid.className = "choices";
-    const list = seedStr ? seededShuffle(q.choices || [], seedStr) : (q.choices || []);
+    const list = seedStr ? seededShuffle(q.choices || [], seedStr) : shuffle(q.choices || []);
     list.forEach(ch => {
       const btn = document.createElement("button");
       btn.type = "button"; btn.className = "choice-btn"; btn.textContent = ch;
@@ -1816,7 +1947,7 @@ function renderAnswerArea({ q, qKey, locked, seedStr, onResult }) {
   } else if (q.type === "multi") {
     const grid = document.createElement("div");
     grid.className = "choices";
-    const list = seedStr ? seededShuffle(q.choices || [], seedStr) : (q.choices || []);
+    const list = seedStr ? seededShuffle(q.choices || [], seedStr) : shuffle(q.choices || []);
     list.forEach(ch => {
       const btn = document.createElement("button");
       btn.type = "button"; btn.className = "choice-btn"; btn.textContent = ch;
@@ -1824,7 +1955,7 @@ function renderAnswerArea({ q, qKey, locked, seedStr, onResult }) {
       btn.disabled = locked;
       btn.onclick = () => {
         if (multiPicked.has(ch)) multiPicked.delete(ch); else multiPicked.add(ch);
-        renderAnswerArea({ q, qKey, locked, seedStr, onResult });
+        renderAnswerArea({ q, qKey, locked, seedStr, externalTyping, onTypingProgress, onResult });
       };
       grid.appendChild(btn);
     });
@@ -1843,7 +1974,7 @@ function renderAnswerArea({ q, qKey, locked, seedStr, onResult }) {
   } else if (q.type === "order") {
     const grid = document.createElement("div");
     grid.className = "choices";
-    const list = seedStr ? seededShuffle(q.choices || [], seedStr) : (q.choices || []);
+    const list = seededShuffle(q.choices || [], (seedStr || qKey) + "_order");
     list.forEach(ch => {
       const idx = orderChosen.indexOf(ch);
       const btn = document.createElement("button");
@@ -1857,7 +1988,7 @@ function renderAnswerArea({ q, qKey, locked, seedStr, onResult }) {
           const ok = expectedKeys.every((ansKey, i) => normalizeAnswerKey(orderChosen[i]) === ansKey);
           onResult(ok, orderChosen.join(" → "), `選択：${orderChosen.join(" → ")}`);
         } else {
-          renderAnswerArea({ q, qKey, locked, seedStr, onResult });
+          renderAnswerArea({ q, qKey, locked, seedStr, externalTyping, onTypingProgress, onResult });
         }
       };
       grid.appendChild(btn);
@@ -1867,7 +1998,7 @@ function renderAnswerArea({ q, qKey, locked, seedStr, onResult }) {
     reset.disabled = locked || orderChosen.length === 0;
     reset.onclick = () => {
       orderChosen = [];
-      renderAnswerArea({ q, qKey, locked, seedStr, onResult });
+      renderAnswerArea({ q, qKey, locked, seedStr, externalTyping, onTypingProgress, onResult });
     };
     area.appendChild(grid);
     area.appendChild(reset);
@@ -1941,4 +2072,4 @@ applySettingsUI(readSettingsUI());
 </script>
 </body>
 </html>
-```[cite: 2, 3]
+```[cite: 1, 2, 3]
