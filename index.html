@@ -338,8 +338,12 @@
       </div>
     </div>
 
+    <div id="prefetchCountInfo" class="max-info">事前読み込み：未実行（閉じたら消える一時キャッシュ対応）</div>
     <div id="lobbyStatus" class="max-info">ホストが設定してゲームを開始してください。</div>
-    <button type="button" class="success" id="startGameBtn">ゲーム開始（ホストのみ）</button>
+    <div class="row row-grow">
+      <button type="button" class="secondary" id="prefetchBtn">問題を事前読み込み（ホストのみ）</button>
+      <button type="button" class="success" id="startGameBtn">ゲーム開始（ホストのみ）</button>
+    </div>
     <div class="error-text" id="lobbyError"></div>
 
     <div class="lobby-banner">
@@ -447,7 +451,9 @@ const DIGIT_POOL = "0123456789".split("");
 const FULL_DIGIT_POOL = "０１２３４５６７８９".split("");
 const HIRA_POOL = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜそだぢづでどばびぶべぼぱぴぷぺぽぁぃぅぇぉゃゅょっ".split("");
 const KATA_POOL = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポァィゥェォャュョッー－-ｰ".split("");
-const KANJI_POOL = "一二三四五六七八九十百千万上下中大小内外前後左右東西南北日月火水木金土山川空海花木石人男女子父母目耳口手足心気力光音色名国世界新古長短高低強弱白黒赤青黄大戦軍神王姫竜龍剣魔法時空愛夢希望闇影魂血".split("");
+const BASE_KANJI_POOL = "一二三四五六七八九十百千万上下中大小内外前後左右東西南北日月火水木金土山川空海花木石人男女子父母目耳口手足心気力光音色名国世界新古長短高低強弱白黒赤青黄大戦軍神王姫竜龍剣魔法時空愛夢希望闇影魂血".split("");
+const EXTRA_KANJI_FROM_NAMES = "鳴愛恵介音結仲立見榊恒夜丸灰勝本島西風鈴和有馬羽宮珀園華炎衛城朱常狡噛伸也莉夢星皇咲玲司真紅紫紺翠蒼碧澪凪暁宵瞬刻契誓祈呪魂骸覇鎮護封刃槍弓矢銃盾鎧紋印章歌詩曲舞劇鏡鍵塔城門館渦響静動".split("");
+const KANJI_POOL = [...new Set([...BASE_KANJI_POOL, ...EXTRA_KANJI_FROM_NAMES])];
 
 const DASH_CLASS = "\\u002D\\uFF0D\\u30FC\\uFF70\\u2010-\\u2015\\u2212\\uFE58\\uFE63\\u2500\\u2501";
 const DASH_RE_GLOBAL = new RegExp("[" + DASH_CLASS + "]", "g");
@@ -481,6 +487,38 @@ const BOSS_CONFIG = {
 const TOWER_MAX_FLOOR = 122;
 
 const $ = (id) => document.getElementById(id);
+
+// タブ／ブラウザを閉じたら消えるメモリ一時キャッシュ
+const prefetchCache = new Map();
+
+function makePrefetchKey(cfg) {
+  if (cfg.mode === "panel") return "panel";
+  const genres = (cfg.genres || []).slice().sort().join(",");
+  const certs = (cfg.certs || []).slice().sort().join(",");
+  const types = (cfg.types || []).slice().sort().join(",");
+  return `pool|g:${genres}|c:${certs}|t:${types}`;
+}
+
+function updatePrefetchInfo(cfg) {
+  const key = makePrefetchKey(cfg);
+  const cached = prefetchCache.get(key);
+  if (!cached) {
+    $("prefetchCountInfo").textContent = "事前読み込み：未実行（この条件のキャッシュなし）";
+    return;
+  }
+  if (cfg.mode === "panel") {
+    const slotCount = (cached.board?.certSlots || []).filter(s => s.question).length;
+    $("prefetchCountInfo").textContent = `事前読み込み済（一時キャッシュ）：パネル盤面＋検定枠 ${slotCount}件`;
+    return;
+  }
+  const pool = cached.pool || [];
+  const filtered = (cfg.mode === "prep" && cfg.points && cfg.points.length)
+    ? pool.filter(q => cfg.points.includes(String(q.points)))
+    : pool;
+  $("prefetchCountInfo").textContent = cfg.mode === "prep"
+    ? `事前読み込み済（一時キャッシュ）：全 ${pool.length}問 / 配点一致 ${filtered.length}問`
+    : `事前読み込み済（一時キャッシュ）：合計 ${pool.length}問`;
+}
 
 function setLoadProgress(visible, pct = 0, label = "") {
   const wrap = $("loadProgressWrap");
@@ -582,7 +620,7 @@ let localQKey = "";
 let typingState = null;
 let multiPicked = new Set();
 let orderChosen = [];
-let prepClueIndexMap = {}; // 予習連想：ユーザー別ローカル開放段階
+let prepClueIndexMap = {};
 
 function getChecked(id) { return [...document.querySelectorAll(`#${id} input:checked`)].map(i => i.value); }
 function setChecked(id, vals) {
@@ -637,6 +675,7 @@ function applySettingsUI(cfg) {
   $("prepOnlyWrap").classList.toggle("hidden", mode !== "prep");
   $("towerOnlyWrap").classList.toggle("hidden", mode !== "tower");
   $("lobbyBannerImg").src = LOBBY_BANNER_URLS[mode] || LOBBY_BANNER_URLS.prep;
+  updatePrefetchInfo(cfg);
   applyingRemote = false;
 }
 function setSettingsDisabled(disabled) {
@@ -741,6 +780,10 @@ async function fetchPoolFromGas(cfg, onProgress) {
   }
   if (onProgress) onProgress(88, `問題データを整形中 (${pool.length}件)`);
   return pool;
+}
+
+function clonePanelBoard(board) {
+  return JSON.parse(JSON.stringify(board));
 }
 
 function buildTowerFloorSpec(floor) {
@@ -849,6 +892,18 @@ async function buildPanelBoardFromGas(onProgress) {
   return { rows, certSlots };
 }
 
+async function prefetchForSettings(cfg) {
+  const key = makePrefetchKey(cfg);
+  if (cfg.mode === "panel") {
+    const board = await buildPanelBoardFromGas((pct, lbl) => setLoadProgress(true, pct, lbl));
+    prefetchCache.set(key, { board });
+    return prefetchCache.get(key);
+  }
+  const pool = await fetchPoolFromGas(cfg, (pct, lbl) => setLoadProgress(true, pct, lbl));
+  prefetchCache.set(key, { pool });
+  return prefetchCache.get(key);
+}
+
 function attachRoom(code) {
   if (roomRef) roomRef.off();
   roomCode = code;
@@ -921,11 +976,38 @@ $("leaveRoomBtn").onclick = async () => {
   renderRoom(null);
 };
 
+$("prefetchBtn").onclick = async () => {
+  if (!roomRef || latestRoom?.hostId !== uid) return;
+  const btn = $("prefetchBtn");
+  const startBtn = $("startGameBtn");
+  $("lobbyError").textContent = "";
+  btn.disabled = true;
+  startBtn.disabled = true;
+  btn.textContent = "事前読み込み中...";
+  setLoadProgress(true, 5, "事前読み込みを開始...");
+  try {
+    const cfg = readSettingsUI();
+    await prefetchForSettings(cfg);
+    updatePrefetchInfo(cfg);
+    setLoadProgress(true, 100, "事前読み込み完了！");
+  } catch (e) {
+    $("lobbyError").textContent = `事前読み込みエラー：${e.message || e}`;
+  } finally {
+    setTimeout(() => setLoadProgress(false), 300);
+    const isHost = latestRoom?.hostId === uid;
+    btn.disabled = !isHost;
+    startBtn.disabled = !isHost;
+    btn.textContent = "問題を事前読み込み（ホストのみ）";
+  }
+};
+
 $("startGameBtn").onclick = async () => {
   if (!roomRef || latestRoom?.hostId !== uid) return;
   const btn = $("startGameBtn");
+  const preBtn = $("prefetchBtn");
   $("lobbyError").textContent = "";
   btn.disabled = true;
+  preBtn.disabled = true;
   btn.textContent = "準備中...";
   setLoadProgress(true, 5, "ゲーム開始準備中...");
   try {
@@ -942,8 +1024,11 @@ $("startGameBtn").onclick = async () => {
     order.forEach(pid => { updates[`players/${pid}/score`] = 0; });
     prepClueIndexMap = {};
 
+    const cacheKey = makePrefetchKey(cfg);
+    const cached = prefetchCache.get(cacheKey);
+
     if (cfg.mode === "prep") {
-      const pool = await fetchPoolFromGas(cfg, (pct, lbl) => setLoadProgress(true, pct, lbl));
+      const pool = cached?.pool || (await prefetchForSettings(cfg)).pool;
       const filtered = (cfg.points && cfg.points.length)
         ? pool.filter(q => cfg.points.includes(String(q.points)))
         : pool;
@@ -961,7 +1046,7 @@ $("startGameBtn").onclick = async () => {
         }
       });
     } else if (cfg.mode === "panel") {
-      const board = await buildPanelBoardFromGas((pct, lbl) => setLoadProgress(true, pct, lbl));
+      const board = cached?.board ? clonePanelBoard(cached.board) : (await prefetchForSettings(cfg)).board;
       setLoadProgress(true, 95, "ルームへ配信中...");
       Object.assign(updates, {
         phase: "playing",
@@ -972,7 +1057,7 @@ $("startGameBtn").onclick = async () => {
         }
       });
     } else if (cfg.mode === "tower") {
-      const pool = await fetchPoolFromGas(cfg, (pct, lbl) => setLoadProgress(true, pct, lbl));
+      const pool = cached?.pool || (await prefetchForSettings(cfg)).pool;
       const deck = buildTowerDeck(pool);
       if (!deck.length) throw new Error("該当する問題が0件でした。");
       setLoadProgress(true, 95, "ルームへ配信中...");
@@ -1003,7 +1088,9 @@ $("startGameBtn").onclick = async () => {
     $("lobbyError").textContent = `開始エラー：${e.message || e}`;
   } finally {
     setTimeout(() => setLoadProgress(false), 300);
-    btn.disabled = latestRoom?.hostId !== uid;
+    const isHost = latestRoom?.hostId === uid;
+    btn.disabled = !isHost;
+    preBtn.disabled = !isHost;
     btn.textContent = "ゲーム開始（ホストのみ）";
   }
 };
@@ -1828,6 +1915,7 @@ function renderRoom(room) {
     $("hostNotice").textContent = isHost ? "（あなたが設定・進行を担当）" : "（閲覧専用：名前のみ変更可）";
     if (room.settings) applySettingsUI(room.settings);
     setSettingsDisabled(!isHost);
+    $("prefetchBtn").disabled = !isHost;
     $("startGameBtn").disabled = !isHost;
     $("playersBox").innerHTML = Object.entries(room.players || {}).map(([pid, p]) => `
       <div class="player-tile">
@@ -1853,4 +1941,4 @@ applySettingsUI(readSettingsUI());
 </script>
 </body>
 </html>
-```[cite: 1, 2]
+```[cite: 2, 3]
