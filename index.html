@@ -117,6 +117,19 @@
     }
     .cert-btn.cleared { background: rgba(34,197,94,0.18); color: #86efac; border-color: rgba(34,197,94,0.5); }
     .cert-btn.failed { background: rgba(239,68,68,0.18); color: #fca5a5; border-color: rgba(239,68,68,0.5); }
+    .battle-pick-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 8px; }
+    @media (min-width: 560px) { .battle-pick-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    .battle-pick-btn {
+      min-height: 84px; padding: 10px 8px; border-radius: 12px;
+      background: rgba(56,189,248,0.14); color: #e0f2fe; border: 1px solid rgba(56,189,248,0.5);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      text-align: center; font-weight: 800;
+    }
+    .battle-pick-btn.cert {
+      background: rgba(245,158,11,0.16); color: #fde68a; border-color: rgba(245,158,11,0.6);
+    }
+    .battle-pick-btn .pts { font-size: 1.05rem; color: #7dd3fc; }
+    .battle-pick-btn.cert .pts { color: #fcd34d; }
     .hud {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px;
       padding: 9px 10px; background: var(--panel-2); border-radius: 10px; border: 1px solid var(--border); font-size: 0.82rem;
@@ -248,6 +261,7 @@
             <option value="prep">予習モード（全員同時回答・同期）</option>
             <option value="panel">パネルクイズ（手番制・画面共有）</option>
             <option value="tower">階層突破ゲーム（協力型・1〜122階）</option>
+            <option value="battle">早押しバトル（全員早押し・5択選択）</option>
           </select>
         </div>
         <div id="prepTimerWrap">
@@ -277,6 +291,15 @@
             <option value="90">90秒</option>
           </select>
         </div>
+        <div id="battleTimerWrap" class="hidden">
+          <label for="battleTimerSelect">早押し 制限時間</label>
+          <select id="battleTimerSelect">
+            <option value="0">なし</option>
+            <option value="30">30秒</option>
+            <option value="60" selected>60秒</option>
+            <option value="90">90秒</option>
+          </select>
+        </div>
       </div>
 
       <div id="panelOrderWrap" class="hidden">
@@ -285,6 +308,45 @@
           <option value="order" selected>参加順（固定）</option>
           <option value="random">ランダム（開始時にシャッフル）</option>
         </select>
+      </div>
+
+      <div id="battleOnlyWrap" class="stack hidden">
+        <div>
+          <label>問題数（5択）</label>
+          <div class="choice-tabs" id="battleCountTabs">
+            <button type="button" class="choice-tab-btn active" data-count="10">10</button>
+            <button type="button" class="choice-tab-btn" data-count="20">20</button>
+            <button type="button" class="choice-tab-btn" data-count="30">30</button>
+            <button type="button" class="choice-tab-btn" data-count="40">40</button>
+            <button type="button" class="choice-tab-btn" data-count="50">50</button>
+          </div>
+        </div>
+        <div class="row row-grow">
+          <div>
+            <label for="battleBonus1Select">1位ボーナス</label>
+            <select id="battleBonus1Select">
+              <option value="20" selected>+20</option><option value="10">+10</option><option value="5">+5</option><option value="0">+0</option>
+            </select>
+          </div>
+          <div>
+            <label for="battleBonus2Select">2位ボーナス</label>
+            <select id="battleBonus2Select">
+              <option value="20">+20</option><option value="10" selected>+10</option><option value="5">+5</option><option value="0">+0</option>
+            </select>
+          </div>
+          <div>
+            <label for="battleBonus3Select">3位ボーナス</label>
+            <select id="battleBonus3Select">
+              <option value="20">+20</option><option value="10">+10</option><option value="5" selected>+5</option><option value="0">+0</option>
+            </select>
+          </div>
+          <div>
+            <label for="battlePenaltySelect">誤答/時間切れ</label>
+            <select id="battlePenaltySelect">
+              <option value="0">0</option><option value="-5">-5</option><option value="-10" selected>-10</option><option value="-20">-20</option>
+            </select>
+          </div>
+        </div>
       </div>
 
       <div id="prepTowerCommonWrap" class="stack">
@@ -388,6 +450,16 @@
       <div id="panelBoardWrap" class="panel-board"></div>
     </div>
 
+    <div id="battlePickWrap" class="hidden">
+      <div class="scoreboard" id="battleScoreboard"></div>
+      <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+        <span class="badge" id="battlePickerBadge">選択権：-</span>
+        <span class="badge warn" id="battlePickTimerBadge">残り 20秒</span>
+      </div>
+      <div id="battlePickNote" class="watch-banner"></div>
+      <div class="battle-pick-grid" id="battlePickGrid"></div>
+    </div>
+
     <div id="cutsceneWrap" class="cutscene-box hidden">
       <div class="cutscene-title" id="cutsceneTitle"></div>
       <img id="cutsceneImage" alt="演出画像">
@@ -468,6 +540,7 @@ const GENRES = ["アニメ＆ゲーム", "スポーツ", "芸能", "ライフス
 const BASE_TYPES = ["ox", "choice4", "typing", "association", "multi", "order"];
 const TYPE_LABEL = { ox: "〇×", choice4: "4択", typing: "タイピング", association: "連想", multi: "一問多答", order: "順番あて", image: "画像" };
 const REP_ONE_TYPES = new Set(["ox", "choice4", "association"]);
+const BATTLE_PICK_SEC = 20;
 
 const ALPHA_UPPER_POOL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const ALPHA_LOWER_POOL = "abcdefghijklmnopqrstuvwxyz".split("");
@@ -480,7 +553,7 @@ const KATA_POOL = "アイウエオカキクケコサシスセソタチツテト�
 const BASE_KANJI_POOL = "一二三四五六七八九十百千万上下中大小内外前後左右東西南北日月火水木金土山川空海花木石人男女子父母目耳口手足心気力光音色名国世界新古長短高低強弱白黒赤青黄大戦軍神王姫竜龍剣魔法時空愛夢希望闇影魂血".split("");
 const EXTRA_KANJI_FROM_NAMES = "鳴愛恵介音結仲立見榊恒夜丸灰勝本島西風鈴和有馬羽宮珀園華炎衛城朱常狡噛伸也莉夢星皇咲玲司真紅紫紺翠蒼碧澪凪暁宵瞬刻契誓祈呪魂骸覇鎮護封刃槍弓矢銃盾鎧紋印章歌詩曲舞劇鏡鍵塔城門館渦響静動".split("");
 const EXTRA_KANJI_MORE = "天地雷嵐雪氷炎焔風雲星月陽影闇光龍鳳獣騎騎士王帝皇姫妃聖魔霊妖鬼神仏剣刀弓矢盾鎧城砦塔門道旅夢幻希望絆涙笑怒哀楽命魂心技体知学問史理数化文音詩歌".split("");
-const EXTRA_KANJI_CHARA_LIST = "張々湖島村ジョー下平玲花加藤勝岸本恵玄野計小島多恵大左衛門鈴木良一和泉紫音有馬羽生まこどかケルベロスハーデスペルセポネアーカードアレクサンドアンデルセンインテグラルファルブルケウィンゲーツヘルシングウォルタードルネーズセラスヴィクトリア宜野座伸元常守朱狡噛慎也ジークハルトシーザーハムリオムジカハルグローリールシアレアグローブエミリアナツキスバルアナスタシアホーシンヴィルヘルムヴァンアストレアエキドナグランヒルテオットースーウェンガーフィールティンゼルクルシュカルステンティビーパールバトンバルガクロムウェルフェリックスアーガイルフェルトプリシラバーリエルフレデリカバウマンベアトリスヘータローペテルギウスロマネコンティペトラレイテミミユリウスユークリウスラインハルトラムレムロズワールメイザース才賀淳貴碧乃玲ベルフェゴールルシファーレヴィアタンアレクシスクリヴヴィットサムライキャリバーボラーマックス響裕太内海将宝多六花フェイリスニャンニャン阿万音鈴羽岡部倫太郎橋田至桐生萌郁漆原るか椎名まゆり牧瀬紅莉栖ナナアスタデビルークネメシスモモベリアララサタリン金色の闇結城リト美柑古手川唯黒咲芽亜西連寺春菜天条院沙姫籾岡里紗佐山レナ諸星弾早田進次郎東光太郎北斗星司伊吹翼最上静香春日未来浦部市川赤木しげる平山幸雄鷲巣巌アポロジュンリーシリウスアリシシルヴィアアリシアつぐみローゼンマイヤーピエールヴィエラリーナルーン紅麗花不動アマタソラアンディホールクレアドロセラサザンカビアンカシュレードエランゼシカウォンミコノスズシロユノハスルールカーロスラベラハリマオホセメンドーサ金竜飛丹下段平白木葉子矢吹丈力石徹エンタープライズクリーブランドジャベリンピュリファイアーベルファストユニコーンラフィー赤城明石鮎原こずえ本郷俊介安城鳴子久川鉄道宿海仁太松雪集鶴見知利子本間芽衣子シアハウリア南雲ハジメアントニオ猪木マスクマンシャルロットデュノアセシリアオルコットラウラボーデヴィッヒ篠ノ之箒織斑一夏凰鈴音アランベアードエルフリーデアルベルトナナロックベル東雲あかね井上真由子蒼月潮中村麻子白面の者ウルトラセブンエースガイアコスモスジャックゼロダイナタロウティガゾフィー三宅しのぶあたる藤波竜之介弁天面堂終太郎綾波レイ伊吹マヤ加持リョウジ葛城ミサト渚カヲル真希波マリイラストリアス青葉シゲル赤木リツコアスカラングレー相田ケンスケ使徒サハクィエルレリエルバルディエルゼルエルアラエルアルミサエルリリスサキエルシャムシエルラミエルガギエルイスラフェルマトリエル碇ゲンドウシンジ冬月コウゾウ洞木ヒカリ日向マコト鈴原トウジカスパールバルタザールメルキオスアインズウールゴウンアウラベラフィオーラアルベドコキュートスシャルティアブラッドフォールンデミウルゴスマーレベロフィオーレ大空キクひまわりもも流星きらりアリサアンチョビオレンジペコカチューシャカルパッチョダージリンナオミノンナペパロニ逸見エリカ五十鈴華秋山優花里西絹代西住まほみほ島田愛里寿武部沙織冷泉麻子伊井野ミコ四宮かぐや四条眞妃石上優早坂愛藤原千花柏木渚白銀圭御行ガメラギャオスギロンジグラジャイガーバイラスバルゴンあるるかんアルレッキーノヴィルマソーンカピタングラツィアーノギイクリストフレッシュコロンビーヌタランダリーゼロッテ橘ディアマンティーナドットーレハーレクインパンタローネフェイスレスブリゲッラカヴィッキオヴァルブレンバーナルシールベルヌイユ阿紫花英良加藤鳴海才賀エレオノール勝正二善治仲町紀之浩男信夫梁明霞ウィリアムウィルウーウェンディギャレットガドヴェドガオードカロッサジョシュアラングレンファサリナプリシラミハエルメリッサピトフーイフカ次郎アーノルドノイマンアスランザラアンドリューバルトフェルドイザークジュールカガリユラアスハキラヤマトダリダローラハチャンドラ世ディアッカエルスマンナタルバジルールニコルアマルフィフレイアルスターマリューラミアスムウラフラガラクルクレーゼラクスクライン内海俊夫来生愛瞳泪カールハインツシュナイダーロベルト本郷若林源三森崎有三石崎了大空翼日向小次郎岬太郎供奉院亞里沙校条祭桜満集真名篠宮綾瀬恙神涯楪いのりアトランティスアレキサンドリアミートウォーズマンウルフマンキン肉スグルソルジャーサンシャインジェロニモテリーマンネプチューンマンバッファローマンブラックホールブロッケンペンタゴンラーメンマンロビンマスク悪魔将軍小日向満月新月エルネスタ深海土御門九音林寧々ケロットケロルンコガエルジミータマっちヒマワリフタバロッキー虹河ラキアーニャアールストレイムヴィレッタヌゥギルバートギルフォードコーネリアブリタニアジェレミアゴットバルトジノヴァインベルグシャーリーフェネットシャルルシュナイゼルエルセシルクルーミーディートハルトリートナナリーランペルージビスマルクヴァルトシュタインユーフェミアラクシャータチャウラールルーシュロイドアスプルンドロロ皇神楽耶紅月カレン枢木スザク扇要天子藤堂鏡志郎黎星刻アシリパ杉元佐一土方歳三白石由竹アンギラスガイガンキングギドラゴジラスペースゴジラデストロイアビオランテヘドラモスララドンアリサイリーニチナアミエーラソーマシックザール雨宮リンドウ橘サクヤ藤木コウタアクアウィズクリスダスティネスフォードララティーナバニルめぐみんゆんゆん佐藤和真アーマロイドレディクリスタルボーイコブラゴブリンスレイヤー牛飼娘剣の乙女受付嬢女神官デューク東郷デイブマッカートニーミランロペット葵豹馬西川大作南原ちずる北小介浪花十三イリスシャトーブリアンマリアタチバナ桐島カンナ真宮寺さくら神崎すみれ大神一郎李紅蘭仁風無幻大和守之助矢島金太郎シフォンステラリリィ伊集院隼人冴羽獠美樹槇村香秀幸ハオ阿弥陀丸恐山アンナ麻倉葉道蓮梅宮竜之介ファウスト世オっぽコンたろジャグビージャグミージャグリーチュー助ツノっちトラっぴピエロベコたんまろ吉外星人号メフィラスザラブ巨大人型生物ウルトラマン敵性大型生物禍威獣透明怪獣ネロンガ地底禍威獣ガボラアテナシンデレラネモフィラプリシラマリアリリスナナセびん娘フリー君メッセティファニーミントクラークリオロリンズタチバナローザキャニオンバトルフィーバー救急戦隊ゴーゴーファイブ恐竜戦隊ジュウレンジャー太陽戦隊サンバルカン超獣戦隊ライブマン超電子バイオマン電子戦隊デンジマン秘密戦隊ゴレンジャーエリーゼフォンディートリッヒ一条瑛花園宮可憐桜野音羽木村清エイライルマタルユーティライネンエーリカハルトマンゲルトルートバルクホルンサーニャリトヴャクシャーロットイェーガーフランチェスカロッキーニペリーヌクロステルマンミーナディートリンデヴィルケリネットビショップ宮藤芳佳坂本美緒服部静夏ウッソーカスミキサラギフブキホムラ輝島ナイト鬼瓦鏡誠丹童子アルマ藍羽アオイルリアスナキリトシノンユウキピナクライン死銃ユナエイジセルカツークベルクーリシンセシスワンファナティオツーデュソルバートセブンレンリトゥエニセブンエルドリエサーティワンカーディナルアドミニストレータチュデルキンベクタ菊岡誠二郎ヴァサゴカザルスアリスサーティアンインカーネイトオブザラディウスイルファングザコボルトロードエギルオベイロンカガチザサムライロードクラディールザグリームアイズザスカルリーパーシリカヒースクリフユイユージオリーファリズベットターミネータースカルスタータイガーザグレートデビルスパイダーミスターノー伊達直人猛牛サムソン苗木誠モノクマ舞園さやか桑田怜恩大和田紋土霧切響子セレスティアルーデンベルク朝日奈葵大神さくらアイズヴァレンシュタインヴェルフクロッゾヘスティアベルクラネルリリルカアーデ街雄鳴造紗倉ひびき上原彩也香奏流院朱美アレキサンダーヴェイルエリスフィリウスサロメテスラヴァイオレットナインヌイブラックトレーダーみるくちゃんリリカアスタディールリンリンルンルン神無月葵水無月遥天月めぐる如月すみれ葉月クルミ飛鳥了不動明牧村美樹ジェスターダンテバージルレディアードルフラインハルトアレックスカンドリスチュワートジョセフニュートンシルヴェスターアシモフマルコスエリングラッドガルシアミッシェルデイヴス鬼塚慶次三条加奈子小町小吉膝丸燈アクセラレータアニェーゼサンクティスアレイスタークロウリーインデックスライブロラムプロヒビットラムオリアナトムソンオルソラアクィナスキャーリササーシャクロイツェフシェリークロムウェルステイルマグヌスフレンダセイヴェルンラストオーダーローラースチュアート右方のフィアンマ垣根帝督月詠小萌建宮斎字絹旗最愛五和後方のアックア御坂美琴御坂妹婚后光子佐天涙子左方のテッラ初春飾利上条当麻食蜂操祈神裂火織前方のヴェント土御門元春舞夏白井黒子麦野沈利帆風潤子風斬氷華泡浮万彬湾内絹保イーニァシェスチナクリスカビャーチェノワユウヤブリッジス篁唯依織田信長島津豊久那須与一アフロディーテギガントゼウスサイキックネコネコバサミネコホッピングハデスポセイドンジブリールステファニードーラ空初瀬いづな白アルバートウェスカークリスレッドフィールドジルバレンタインヴィルヘルミーナブラウンシュヴァイクインゲノールフリーデブルク宗谷ましろ知床鈴岬明乃立石志摩アーシアアルジェントリアスグレモリー兵藤一誠お幻お胡夷雨夜陣五郎鵜殿丈助霞刑部蛍火甲賀弦之介弾正室賀豹馬朱絹小豆蠟斎地虫十兵衛筑摩小四郎如月左衛門風待将監蓑念鬼夜叉丸薬師寺天膳陽炎朧ドンちゃんビリー田吾作弥生ちゃん葉月ちゃん羽入園崎詩音魅音古手梨花前原圭一大石蔵人鷹野三四北条沙都子竜宮レナ一色あかね黒騎れい三枝わかば四宮ひまわり二葉あおいジャムちゃんナナちゃん夢夢ちゃんエダグレーテルシェンホアソーフィヤイリーノスカヤパブロヴナダッチベニーヘンゼルレベッカリーロザリタチスネロス岡島緑郎張維新潔世一千切豹馬凪誠士郎馬狼照英蜂楽廻ガッツキャスカグリフィスコルカスジュドーゾッドピピンアイラハピラキ星人バトラーくんそらまめくんモーリーズピーくんプレキャくんうしまるにゃんまるヤバイラーふじまるくんクールポコ武藤敬司ほのかちいさいキュウべえ環いろは黒江七海やちよ秋野かえで十咎ももこ深月フェリシア水波レナオズマリーカナメバッカニアグレイスオコナージェフリーワイルダーシェリルノームハヤテインメルマンフレイヤヴィオンブレラスターンマキナ中島ミハエルブランミラージュファーリナジーナスランカリールカアンジェローニレイナプラウラーレオン三島早乙女アルト美雲ギンヌメールアリスウィッシュハートヴィクトールベルガモットカルキャロルヴァレンタインクルセイドアッシュフォードグレイスグレンしゅがーセシリアリスタノワールアウスレーゼブーモリフロストベレッタフリューゲルみるくめいぷるメリッサリュミエールスペンサールビーローズマリー三船剛一の瀬花枝音無響子五代裕作三鷹瞬四谷七尾こずえ惣一郎八神いぶき六本木朱美花梨鬼姫栗邪鬼王水花桃子林檎榎木祐介蒲生秀隆城ヶ崎ありさ生方澄青島優子洞口雄大波多野憲二浜岡猛アグナコトルアマツマガツチイビルジョーウラガンキンギギネブラクルペッコジンオウガディアブロスティガレックスドボルベルグナルガクルガハプルポッカボルボロスリオレウス怪堂茜喜多八弥次郎兵衛ヤッターマン号ドロンジョトンズラーボヤッキーシャンプー早乙女乱馬天道あかね錦木千束井ノ上たきな中原ミズキクルミ春川フキ真島ロボ太スコルピオンゼウスドンジュリアーノナポレオンバロアハーデスブラックシャフトペガサスポセイドン河井武士剣崎順香取石松高嶺竜児志那虎一城ルパン三世次元大介石川五ェ門銭形幸一峰不二子ラブちゃんロッキー犬吉親分夏侯惇元譲夏侯淵妙才関羽雲長許褚仲康源九郎義経諸葛亮孔明新免武蔵曹仁子孝孫策伯符張飛益徳典韋馬超孟起卑弥呼武蔵坊弁慶柳生三厳呂布奉先呂蒙子明趙雲子龍アベルトデスラー沖田十三古代進森雪島大介アーサーボイルアイリスヴァルカンジョゼフヴィクトルリヒトジョーカーヒナタヒカゲプリンセス火華環古達秋樽桜備象日下部新門紅丸森羅日下部相模屋紺炉武久火縄茉希尾瀬お銀黄門ちゃま格さん助さん八兵衛弥七ブリジットエヴァンス五更瑠璃高坂京介桐乃新垣あやせ田村麻奈実来栖加奈子槇島沙織イカデビルガラガランダゾル大佐ヒルカメレオンブラック将軍仮面ライダー号死神博士地獄大使狼男シャドームーンバラオムビシュム一文字隼人結城丈二山本大介城茂神敬介風見志郎本郷猛立花藤兵衛ウラタロスキンタロスデスイマジンモモタロスリュウタロスゼロノス電王おふう伊達政宗奥村助右衛門岩兵衛捨丸松風真田幸村前田慶次利家直江兼続豊臣秀吉アスモディグラウ竜ハンプティマグナメシアレギュレイス森のホラー熊魔戒樹魔戒竜魔獣装甲コダマ暗黒騎士呀黄金騎士牙狼銀牙騎士絶狼御月カオル轟天冴島鋼牙邪美白夜騎士打無雷鳴騎士破狼ウリンクジラッキーサムマリンワリンピノプルーミハエルリーゼロッテドルシア犬塚キューマ山田ライゾウ指南ショーコ時縞ハルト野火マリエ流木野サキ連坊小路アキラ宮本麗高城沙耶小室孝毒島冴子平野コータスバルリョーコテンカワアキトホシノルリミスマルユリカメグミレイナード北辰アンジェロザウパーオットーミタスカーディアスビストサイアムスベロアジンネマンダグザマックールタクヤイレイバナージリンクスブライトノアフルフロンタルマリーダクルスミコットバーチミネバラオザビリディマーセナスロニガーベイくの一ザコチビ姫デカ太郎悪代官越後屋奥方吉宗剣豪佐助忍者姫爺成歩堂龍一綾里千尋真宵春美矢張政志御剣怜侍狩魔冥アームストロングオズマ花形満左門豊作星一徹飛雄馬明子たまちゃん森田鉄雄平井銀二ヴォルフガングミッターマイヤージークフリードキルヒアイスパウルフォンオーベルシュタインヤンウェンリーユリアンミンツラインハルトローエングラムシャルロットエリザベスソロモンダヴィデヒルダアレクサンダーミレイユアントワネットレベッカワーグナー夏目カレン柳生オリヴィアクレアプロメシュームメーテル機械伯爵車掌星野鉄郎三途河カズヒロ土宮神楽白叡乱紅蓮諫山黄泉熊女将熊田工作結城友奈犬吠埼樹風三好夏凜東郷美森りん桔梗犬夜叉殺生丸珊瑚七宝神楽神無奈落日暮かごめ弥勒琥珀半蔵アクセルサーストンアドロックアネモネエウレカギジェットタルホユーキチャールズビームスデューイノヴァクドミニクソレルホランドムーンドギーレイレントンサーストントグサバトー荒巻大輔草薙素子四方川菖蒲生駒天鳥美馬無名来栖侑那逞生高須克弥キレパンダ加治木ゆみ宮永咲照原村和鷺森灼松実玄宥新子憧染谷まこ竹井久天江衣東横桃子片岡優希龍門渕透華エスカノールエリザベスリオネスキングゴウセルディアンヌバンホークマーリンメリオダスオフィーリアサルヴァドーリオリバーホーンカティアールトテレサカルステナナオヒビヤミシェーラマクファーレン陸奥鬼一出海天斗八雲フィーロマルティスフィアメルロマルクメルティラフタリアリーシアアイヴィレッド岩谷尚文川澄樹天木錬北村元康月島流星小野白菊鶴河秋水鳳凰寺紅葉幕澤桜花愛城華恋神楽ひかり喪黒福造柴田勝家織田信奈前田犬千代相良良晴竹中半兵衛蜂須賀五右衛門明智光秀お初フォーティンブラスみの吉ルイスフロイスロベルト阿倫石田三成結城秀康島左近南光坊天海柳生宗矩十兵衛茜淀君ポリマーキャシャーンテッカマンガッチャマン猿渡ゴオ葵杏奈ゲリーストライダムジャックハンマービスケットオリバマホメドアライ花山薫愚地克己独歩柴千春渋川剛気松本梢江徳川光成範馬刃牙勇次郎烈海王なつきガラリアニャムヒーキーンキッスシーララパーナジェリルキチビショウザマチャムファウトッドギネスニーギブンバーンバニングスマーベルフローズンリムルルフトアンドロメダ瞬キグナス氷河クラーケンアイザッククリュサオルクリシュナシャイナスキュライオドラゴン紫龍フェニックス一輝ペガサス星矢リュムナデスカーサ牡牛座アルデバラン牡羊座ムウ乙女座シャカ海皇ポセイドン海馬バイアン海魔女ソレント海龍カノン蟹座デスマスク魚座アフロディーテ山羊座シュラ獅子座アイオリア射手座アイオロス城戸沙織水瓶座カミュ双子座サガ天秤座童虎蠍座ミロ今川鞠氏真織田久遠信長足利一葉義輝長尾美空景虎小悪魔王太閤娘豊臣秀吉泰平女君徳川家康復讐ノ牙明智光秀カシン居士グミシロ伊達マサムネ宮本ムサシ今川ヨシモト細川ユウサイ山本カンスケ室生オウガイ小早川ヒデアキ上杉ケンシン織田ノブナガ斉藤ムラサメ石田ミツナリ千リキュウ前田トシイエ相田コタロウ足利ヨシテル大友ソウリン長宗我部モトチカ徳川イエヤス武田シンゲン豊臣ヒデヨシ北条ウジマサ明智ミツヒデモウリモトナリ立花ドウセツアダムヴァイスハウプトヴァネッサウェルエルザガリィトゥーマーンカリオストロキャロルマールスディーンハイムサンジェルマンセレナカデンツァヴナイヴナスターシャファラスユーフフィーネプレラーティマリアミカジャウカーンミラアルクレイアダラーヒム暁切歌月読調小日向未来雪音クリス天羽奏風鳴弦十郎翼立花響雲雀詠焔雅緋葛城四季紫春花雪泉叢日影斑鳩飛鳥美野里未来夜桜柳生両奈両備ヤサカ霞拳志郎章烈山張太炎劉宗武流飛燕潘光琳芒狂雲羽佐間カノン遠見真矢皆城乙姫総士真壁一騎城前時房一条凪鬼頭大龍桐島カンナ十文字颯神崎愛利紗刃渡ミカ田村源九郎源三源六八波弾百萬石嵐一目連寒河江ミチル御景ゆずき骨女輪入道閻魔あいイズクロムサリーメイプル早見たつをドサ健阿佐田哲也印南善一剣崎六郎キングラースアレクサンダーソン三島一八平八風間仁飛鳥ヴィラルカミナシモンニアテッペリンブータヨーコリットナー螺旋王ロージェノムウナギイヌバカボンパパハジメ本官さん天井昇子シオンシズミリムナーヴァランガリムルテンペスト安藤守伊藤開司一条聖也遠藤勇次佐原誠坂崎孝太郎石田光司村岡隆大槻太郎兵藤和尊和也利根川幸雄オチェリンカンジュンサンキムサンヒョクチョンユジンウタ亜門鋼太朗金木研月山習四方蓮示神代利世西尾錦笛口雛実芳村エト功善霧嶋絢都董香有馬貴将鈴屋什造藤丸くん高橋啓介涼介佐藤真子沙雪庄司慎吾須藤京一中里毅藤原拓海文太茂木なつきいずみしゅりジョディナツまどかレイコ猿渡翔マッドオタマンオロチチガママラウド幻龍斎疾風楓神無月綾音如月雪音睦月鈴音弥生音々葉月天音アランコパンダスコルドシュリンプディッカイワイシュマルハンサムパンダビューティー伊集院薫岩城波彦狂犬ノリオ鏡慶志郎轟金剛鋼鉄鋼天桜井マチ子疾風サキ粛清マダラ清澄雫青山操津軽林子挽歌巌福島十兵衛平順霧島エリカ煉獄チャッピー更科瑠夏桜沢墨七海麻美水原千鶴八重森みに木ノ下和也アグリークレアシャロンハルトマーヤレオンエルワトソンジャンヌダルクパトラブラドレキ遠山キンジ金女火野ライカ間宮あかり佐々木志乃神崎アリア星伽白雪島麒麟風魔陽菜峰理子エピソードキスショットアセロラオリオンハートアンダーブレードギロチンカッタードラマツルギー阿良々木火憐月火暦羽川翼影縫余弦臥煙伊豆湖貝木泥舟神原駿河千石撫子戦場ヶ原ひたぎ忍野メメ扇八九寺真宵斧乃木余接老倉育たまちゃんイージスそうりゅうアミバウイグルケンシロウサウザージャギシュウジュウザシュレンシンヒトキヒューイファルコフドウユダユリアラオウリハクリュウケンレイ黒王号アノスヴォルディゴードサーシャネクロンミーシャキュウべえ暁美ほむら佐倉杏子鹿目まどか巴マミ美樹さやか百江なぎさお菓子の魔女くるみ割りの魔女ナイトメアハコの魔女ベベ影の魔女志筑仁美上条恭介人魚の魔女早乙女和子ワルプルギスの夜薔薇園の魔女ヴィータザフィーラシグナムシャマルフェイトテスタロッサリインフォース高町なのは八神はやてエヴァンジェリンマクダウェルネギスプリングフィールド犬上小太郎神楽坂明日菜超鈴音アカネパーレンちゃんパトランランマシロミドリ剛崎れいな雀神パイコ能海しいな風上あやかさやかまどか楓鳴岡みいな我妻由乃天野雪輝ひびき洸アンソンスーヴィクトーリヤイヴァーノヴナセレブリャコーフエーリッヒフォンレルゲンクルトルーデルドルフターニャデグレチャフハンスゼートゥーアマテウスヨハンヴァイスメアリースーケータフミちゃんウィスパージバニャンキュウビふぶき姫キョン古泉一樹朝倉涼子朝比奈みくる長門有希涼宮ハルヒプリンセスオブザクリスタル高倉冠葉晶馬陽毬アステリアリーザマリードロシュフォールフィンエリュドラフィンティムギナミ京乃まどか花菱烈火紅麗佐古下柳小金井薫水鏡凍季也石島土門天堂地獄霧沢風子".split("");
+const EXTRA_KANJI_CHARA_LIST = "張々湖島村下平玲花加藤勝岸本恵玄野計小島多恵大左衛門鈴木良一和泉紫音有馬羽生宜野座伸元常守朱狡噛慎也才賀淳貴碧乃玲響裕太内海将宝多六花阿万音鈴羽岡部倫太郎橋田至桐生萌郁漆原椎名牧瀬紅莉栖金色の闇結城美柑古手川唯黒咲芽亜西連寺春菜天条院沙姫籾岡里紗佐山諸星弾早田進次郎東光太郎北斗星司伊吹翼最上静香春日未来浦部市川赤木平山幸雄鷲巣巌紅麗花不動丹下段平白木葉子矢吹丈力石徹赤城明石鮎原本郷俊介安城鳴子久川鉄道宿海仁太松雪集鶴見知利子本間芽衣子南雲織斑一夏凰鈴音東雲井上真由子蒼月潮中村麻子白面の者三宅藤波竜之介弁天面堂終太郎綾波真希波青葉碇冬月洞木日向鈴原大空逸見五十鈴華秋山優花里絹代西住島田愛里寿武部沙織冷泉麻子伊井野四宮四条眞妃石上優早坂愛藤原千花柏木渚白銀圭御行阿紫花英良加藤鳴海才賀勝正二善治仲町紀之浩男信夫梁明霞内海俊夫来生愛瞳泪若林源三森崎有三石崎大空翼日向小次郎岬太郎供奉院亞里沙校条祭桜満集真名篠宮綾瀬恙神涯楪悪魔将軍小日向満月新月深海土御門九音林寧々皇神楽耶紅月枢木扇要天子藤堂鏡志郎黎星刻杉元佐一土方歳三白石由竹雨宮橘藤木佐藤和真牛飼娘剣の乙女受付嬢女神官デューク東郷葵豹馬西川大作南原北小介浪花十三桐島真宮寺神崎大神一郎李紅蘭仁風無幻大和守之助矢島金太郎伊集院隼人冴羽獠美樹槇村香秀幸阿弥陀丸恐山麻倉葉道蓮梅宮竜之介外星人巨大人型生物敵性大型生物禍威獣透明怪獣地底一条瑛花園宮可憐桜野音羽木村清宮藤芳佳坂本美緒服部静夏輝島鬼瓦鏡誠丹童子藍羽死銃菊岡誠二郎伊達直人猛牛苗木誠舞園桑田怜恩大和田紋土霧切響子朝日奈葵大神街雄鳴造紗倉上原彩也香奏流院朱美神無月葵水無月遥天月如月葉月飛鳥了不動明牧村美樹鬼塚慶次三条加奈子小町小吉膝丸燈垣根帝督月詠小萌建宮斎字絹旗最愛五和御坂美琴妹婚后光子佐天涙子初春飾利上条当麻食蜂操祈神裂火織土御門元春舞夏白井黒子麦野沈利帆風潤子風斬氷華泡浮万彬湾内絹保篁唯依織田信長島津豊久那須与一初瀬白宗谷知床鈴岬明乃立石志摩兵藤一誠雨夜陣五郎鵜殿丈助霞刑部蛍火甲賀弦之介弾正室賀豹馬朱絹小豆蠟斎地虫十兵衛筑摩小四郎左衛門風待将監蓑念鬼夜叉丸薬師寺天膳陽炎朧田吾作弥生葉月羽入園崎詩音魅音古手梨花前原圭一大石蔵人鷹野三四北条沙都子竜宮一色黒騎三枝四宮二葉岡島緑郎張維新潔世一千切豹馬凪誠士郎馬狼照英蜂楽廻武藤敬司環黒江七海秋野十咎深月水波中島三島早乙女美雲三船剛一の瀬花枝音無響子五代裕作三鷹瞬四谷七尾惣一郎八神六本木朱美花梨鬼姫栗邪鬼王水花桃子林檎榎木祐介蒲生秀隆城ヶ崎生方澄青島優子洞口雄大波多野憲二浜岡猛怪堂茜喜多八弥次郎兵衛天道錦木千束井ノ上中原春川真島河井武士剣崎順香取石松高嶺竜児志那虎一城次元大介石川五ェ門銭形幸一峰不二子犬吉親分夏侯惇元譲夏侯淵妙才関羽雲長許褚仲康源九郎義経諸葛亮孔明新免武蔵曹仁子孝孫策伯符張飛益徳典韋馬超孟起卑弥呼武蔵坊弁慶柳生三厳呂布奉先呂蒙子明趙雲子龍沖田十三古代進森雪島大介環古達秋樽桜備象日下部新門紅丸森羅相模屋紺炉武久火縄茉希尾瀬黄門格助八兵衛弥七五更瑠璃高坂京介桐乃新垣田村麻奈実来栖加奈子槇島沙織死神博士地獄大使狼男一文字隼人結城丈二山本大介城茂神敬介風見志郎本郷猛立花藤兵衛電王伊達政宗奥村助右衛門岩兵衛捨丸松風真田幸村前田慶次利家直江兼続豊臣秀吉森熊魔戒樹竜魔獣装甲暗黒騎士黄金騎士牙狼銀牙騎士絶狼御月轟天冴島鋼牙邪美白夜騎士打無雷鳴騎士破狼犬塚山田指南時縞野火流木野連坊小路宮本麗高城沙耶小室孝毒島冴子平野北辰くの一姫爺成歩堂龍一綾里千尋真宵春美矢張政志御剣怜侍狩魔冥花形満左門豊作星一徹飛雄馬明子森田鉄雄平井銀二夏目柳生機械伯爵車掌星野鉄郎三途河土宮神楽白叡乱紅蓮諫山黄泉熊女将熊田工作結城友奈犬吠埼樹風三好夏凜東郷美森桔梗犬夜叉殺生丸珊瑚七宝神無奈落日暮弥勒琥珀半蔵荒巻大輔草薙素子四方川菖蒲生駒天鳥美馬無名来栖侑那逞生高須克弥加治木宮永咲照原村和鷺森灼松実玄宥新子憧染谷竹井久天江衣東横桃子片岡優希龍門渕透華陸奥鬼一出海天斗八雲岩谷尚文川澄樹天木錬北村元康月島流星小野白菊鶴河秋水鳳凰寺紅葉幕澤桜花愛城華恋喪黒福造柴田勝家織田信奈前田犬千代相良良晴竹中半兵衛蜂須賀五右衛門明智光秀お初阿倫石田三成結城秀康島左近南光坊天海柳生宗矩十兵衛茜淀君猿渡葵杏奈花山薫愚地克己独歩柴千春渋川剛気松本梢江徳川光成範馬刃牙勇次郎烈海王瞬氷河紫龍一輝星矢牡牛座牡羊座乙女座海皇海馬海魔女海龍蟹座魚座山羊座獅子座射手座城戸沙織水瓶座双子座天秤座童虎蠍座今川鞠氏真織田久遠信長足利一葉義輝長尾美空景虎小悪魔王太閤娘豊臣秀吉泰平女君徳川家康復讐ノ牙明智光秀カシン居士伊達宮本細川室生小早川上杉斉藤千前田相田大友長宗我部徳川武田北条毛利立花暁切歌月読調小日向未来雪音天羽奏風鳴弦十郎翼立花響雲雀詠焔雅緋葛城四季紫春花雪泉叢日影斑鳩飛鳥美野里夜桜両奈両備霞拳志郎章烈山張太炎劉宗武流飛燕潘光琳芒狂雲羽佐間遠見真矢皆城乙姫総士真壁一騎城前時房一条凪鬼頭大龍桐島十文字颯神崎愛利紗刃渡田村源九郎源三源六八波弾百萬石嵐一目連寒河江御景骨女輪入道閻魔早見阿佐田哲也印南善一剣崎六郎三島一八平八風間仁飛鳥螺旋王本官天井昇子安藤守伊藤開司一条聖也遠藤勇次佐原誠坂崎孝太郎石田光司村岡隆大槻太郎兵藤和尊和也利根川幸雄亜門鋼太朗金木研月山習四方蓮示神代利世西尾錦笛口雛実芳村功善霧嶋絢都董香有馬貴将鈴屋什造藤丸高橋啓介涼介佐藤真子沙雪庄司慎吾須藤京一中里毅藤原拓海文太茂木猿渡翔幻龍斎疾風楓神無月綾音如月雪音睦月鈴音弥生音々葉月天音伊集院薫岩城波彦狂犬鏡慶志郎轟金剛鋼鉄鋼天桜井疾風粛清清澄雫青山操津軽林子挽歌巌福島十兵衛平順霧島煉獄更科瑠夏桜沢墨七海麻美水原千鶴八重森木ノ下和也遠山金女火野間宮佐々木志乃神崎星伽白雪島麒麟風魔陽菜峰理子阿良々木火憐月火暦羽川翼影縫余弦臥煙伊豆湖貝木泥舟神原駿河千石撫子戦場ヶ原忍野扇八九寺真宵斧乃木余接老倉育黒王号暁美佐倉杏子鹿目巴マミ美樹百江菓子の魔女くるみ割りの魔女ハコの魔女影の魔女志筑仁美上条恭介人魚の魔女早乙女和子夜薔薇園の魔女高町八神犬上小太郎神楽坂明日菜超鈴音剛崎雀神パイコ能海風上鳴岡我妻由乃天野雪輝ひびき洸古泉一樹朝倉涼子朝比奈長門有希涼宮高倉冠葉晶馬陽毬京乃花菱烈火紅麗佐古下柳小金井薫水鏡凍季也石島土門天堂地獄霧沢風子".split("");
 const KANJI_POOL = [...new Set([...BASE_KANJI_POOL, ...EXTRA_KANJI_FROM_NAMES, ...EXTRA_KANJI_MORE, ...EXTRA_KANJI_CHARA_LIST])];
 
 const DASH_CLASS = "\\u002D\\uFF0D\\u30FC\\uFF70\\u2010-\\u2015\\u2212\\uFE58\\uFE63\\u2500\\u2501";
@@ -492,7 +565,8 @@ const RARE_KANA_RE = /[をゐゑヲヰヱ]/;
 const LOBBY_BANNER_URLS = {
   prep: "https://drive.google.com/thumbnail?id=1wvzkM0NUuIE4eZ2ARo68zcKO4MRqRjPf&sz=w800",
   tower: "https://drive.google.com/thumbnail?id=1jHa9hpIKkiWxJT14LGZWCnKREA7qKMHF&sz=w800",
-  panel: "https://drive.google.com/thumbnail?id=1Tw8xy1cvYdOr428h3mgkdKcKCDeo2ZvY&sz=w800"
+  panel: "https://drive.google.com/thumbnail?id=1Tw8xy1cvYdOr428h3mgkdKcKCDeo2ZvY&sz=w800",
+  battle: "https://drive.google.com/thumbnail?id=1UOep9xvRAAD-uqqX-qz_jb6xcpG4AIzL&sz=w800"
 };
 const TOWER_INTRO_IMAGE_URL = "https://drive.google.com/thumbnail?id=1wyoxRG5UkY1F7NT-mHW42vKfdCRHUFBx&sz=w800";
 const TOWER_CLEAR_IMAGE_URL = "https://drive.google.com/thumbnail?id=1NPTWjmgoLYB2Lq172ViiLHJXuDQHAnJP&sz=w800";
@@ -522,6 +596,7 @@ const prefetchCache = new Map();
 
 function makePrefetchKey(cfg) {
   if (cfg.mode === "panel") return "panel";
+  if (cfg.mode === "battle") return `battle|c:${cfg.battleCount || 10}`;
   const genres = (cfg.genres || []).slice().sort().join(",");
   const certs = (cfg.certs || []).slice().sort().join(",");
   const types = (cfg.types || []).slice().sort().join(",");
@@ -538,6 +613,12 @@ function updatePrefetchInfo(cfg) {
   if (cfg.mode === "panel") {
     const slotCount = (cached.board?.certSlots || []).filter(s => s.question).length;
     $("prefetchCountInfo").textContent = `事前読み込み済（一時キャッシュ）：パネル盤面＋検定枠 ${slotCount}件`;
+    return;
+  }
+  if (cfg.mode === "battle") {
+    const nLen = (cached.normalPool || []).length;
+    const cLen = (cached.certPool || []).length;
+    $("prefetchCountInfo").textContent = `事前読み込み済（一時キャッシュ）：通常 ${nLen}問 / 検定 ${cLen}問`;
     return;
   }
   const pool = cached.pool || [];
@@ -657,7 +738,6 @@ function isRareKana(ch) {
 function buildCharOptions(targetChar, seedStr) {
   const pool = pickPoolForChar(targetChar);
   const isKanaPool = pool === HIRA_POOL || pool === KATA_POOL;
-
   const seen = new Set([normalizeAnswerKey(targetChar)]);
   const opts = [targetChar];
 
@@ -676,7 +756,6 @@ function buildCharOptions(targetChar, seedStr) {
   const normalPool = [];
   const rarePool = [];
   const specialPool = [];
-
   for (const c of pool) {
     const key = normalizeAnswerKey(c);
     if (!key || seen.has(key)) continue;
@@ -688,62 +767,49 @@ function buildCharOptions(targetChar, seedStr) {
   const shufNormal = seedStr ? seededShuffle(normalPool, seedStr + "_n") : shuffle(normalPool);
   const shufRare = seedStr ? seededShuffle(rarePool, seedStr + "_r") : shuffle(rarePool);
   const shufSpecial = seedStr ? seededShuffle(specialPool, seedStr + "_s") : shuffle(specialPool);
-
   const rand = seedStr ? seededRand(seedStr + "_kana_cfg") : Math.random;
 
   const roll = rand();
   let specialTarget = 0;
-  if (roll < 0.70) {
-    specialTarget = 0;
-  } else if (roll < 0.85) {
-    specialTarget = 1;
-  } else if (roll < 0.95) {
-    specialTarget = 2;
-  } else {
+  if (roll < 0.70) specialTarget = 0;
+  else if (roll < 0.85) specialTarget = 1;
+  else if (roll < 0.95) specialTarget = 2;
+  else {
     const sub = rand();
-    if (sub < 0.60) specialTarget = 3;
-    else if (sub < 0.90) specialTarget = 4;
-    else specialTarget = 5;
+    specialTarget = sub < 0.60 ? 3 : (sub < 0.90 ? 4 : 5);
   }
 
-  const rareHit = rand() < 0.01;
-  if (rareHit && shufRare.length && opts.length < 8) {
+  if (rand() < 0.01 && shufRare.length && opts.length < 8) {
     const c = shufRare[0];
     const key = normalizeAnswerKey(c);
-    if (!seen.has(key)) {
-      seen.add(key);
-      opts.push(c);
-    }
+    if (!seen.has(key)) { seen.add(key); opts.push(c); }
   }
 
   let addedSpecial = 0;
   for (const c of shufSpecial) {
     if (opts.length >= 8 || addedSpecial >= specialTarget) break;
     const key = normalizeAnswerKey(c);
-    if (seen.has(key)) continue;
+    if (!key || seen.has(key)) continue;
     seen.add(key);
     opts.push(c);
     addedSpecial++;
   }
-
   for (const c of shufNormal) {
     if (opts.length >= 8) break;
     const key = normalizeAnswerKey(c);
-    if (seen.has(key)) continue;
+    if (!key || seen.has(key)) continue;
     seen.add(key);
     opts.push(c);
   }
-
   for (const bucket of [shufRare, shufSpecial]) {
     for (const c of bucket) {
       if (opts.length >= 8) break;
       const key = normalizeAnswerKey(c);
-      if (seen.has(key)) continue;
+      if (!key || seen.has(key)) continue;
       seen.add(key);
       opts.push(c);
     }
   }
-
   return seedStr ? seededShuffle(opts, seedStr + "_opt") : shuffle(opts);
 }
 
@@ -753,6 +819,7 @@ let roomRef = null;
 let latestRoom = null;
 let certCategories = [];
 let localPrepCount = 10;
+let localBattleCount = 10;
 let applyingRemote = false;
 let timerInterval = null;
 let localQKey = "";
@@ -761,6 +828,8 @@ let multiPicked = new Set();
 let orderChosen = [];
 let prepClueIndexMap = {};
 let lastSyncedTypingSig = "";
+let battleTimeupFiredKey = "";
+let battlePickAutoFiredKey = "";
 
 function getChecked(id) { return [...document.querySelectorAll(`#${id} input:checked`)].map(i => i.value); }
 function setChecked(id, vals) {
@@ -789,6 +858,12 @@ function readSettingsUI() {
     prepTimerSec: Number($("prepTimerSelect").value) || 0,
     panelTimerSec: Number($("panelTimerSelect").value) || 0,
     towerTimerSec: Number($("towerTimerSelect").value) || 0,
+    battleTimerSec: Number($("battleTimerSelect").value) || 0,
+    battleCount: localBattleCount,
+    battleBonus1: Number($("battleBonus1Select").value) || 0,
+    battleBonus2: Number($("battleBonus2Select").value) || 0,
+    battleBonus3: Number($("battleBonus3Select").value) || 0,
+    battlePenalty: Number($("battlePenaltySelect").value) || 0,
     panelOrderMode: $("panelOrderSelect").value || "order",
     genres: getChecked("genreChecks"),
     certs: getChecked("certChecks"),
@@ -806,6 +881,11 @@ function applySettingsUI(cfg) {
   $("prepTimerSelect").value = String(cfg.prepTimerSec ?? 60);
   $("panelTimerSelect").value = String(cfg.panelTimerSec ?? 0);
   $("towerTimerSelect").value = String(cfg.towerTimerSec ?? 0);
+  $("battleTimerSelect").value = String(cfg.battleTimerSec ?? 60);
+  $("battleBonus1Select").value = String(cfg.battleBonus1 ?? 20);
+  $("battleBonus2Select").value = String(cfg.battleBonus2 ?? 10);
+  $("battleBonus3Select").value = String(cfg.battleBonus3 ?? 5);
+  $("battlePenaltySelect").value = String(cfg.battlePenalty ?? -10);
   $("panelOrderSelect").value = cfg.panelOrderMode || "order";
   $("towerLifeSelect").value = String(cfg.life ?? 3);
   setChecked("genreChecks", cfg.genres || []);
@@ -813,14 +893,20 @@ function applySettingsUI(cfg) {
   setChecked("typeChecks", cfg.types || []);
   setChecked("pointsChecks", cfg.points || []);
   localPrepCount = Number(cfg.count) || 10;
+  localBattleCount = Number(cfg.battleCount) || 10;
   document.querySelectorAll("#prepCountTabs .choice-tab-btn").forEach(b => {
     b.classList.toggle("active", Number(b.dataset.count) === localPrepCount);
+  });
+  document.querySelectorAll("#battleCountTabs .choice-tab-btn").forEach(b => {
+    b.classList.toggle("active", Number(b.dataset.count) === localBattleCount);
   });
   $("prepTimerWrap").classList.toggle("hidden", mode !== "prep");
   $("panelTimerWrap").classList.toggle("hidden", mode !== "panel");
   $("towerTimerWrap").classList.toggle("hidden", mode !== "tower");
+  $("battleTimerWrap").classList.toggle("hidden", mode !== "battle");
   $("panelOrderWrap").classList.toggle("hidden", mode !== "panel");
-  $("prepTowerCommonWrap").classList.toggle("hidden", mode === "panel");
+  $("battleOnlyWrap").classList.toggle("hidden", mode !== "battle");
+  $("prepTowerCommonWrap").classList.toggle("hidden", mode === "panel" || mode === "battle");
   $("prepOnlyWrap").classList.toggle("hidden", mode !== "prep");
   $("towerOnlyWrap").classList.toggle("hidden", mode !== "tower");
   $("lobbyBannerImg").src = LOBBY_BANNER_URLS[mode] || LOBBY_BANNER_URLS.prep;
@@ -853,7 +939,15 @@ document.querySelectorAll("#prepCountTabs .choice-tab-btn").forEach(btn => {
     pushHostSettings();
   });
 });
-["gameModeSelect", "prepTimerSelect", "panelTimerSelect", "towerTimerSelect", "panelOrderSelect", "towerLifeSelect", "genreChecks", "certChecks", "typeChecks", "pointsChecks"].forEach(id => {
+document.querySelectorAll("#battleCountTabs .choice-tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (latestRoom?.hostId !== uid) return;
+    localBattleCount = Number(btn.dataset.count);
+    applySettingsUI(readSettingsUI());
+    pushHostSettings();
+  });
+});
+["gameModeSelect", "prepTimerSelect", "panelTimerSelect", "towerTimerSelect", "battleTimerSelect", "battleBonus1Select", "battleBonus2Select", "battleBonus3Select", "battlePenaltySelect", "panelOrderSelect", "towerLifeSelect", "genreChecks", "certChecks", "typeChecks", "pointsChecks"].forEach(id => {
   $(id).addEventListener("change", () => {
     if (!applyingRemote && latestRoom?.hostId === uid) {
       applySettingsUI(readSettingsUI());
@@ -929,6 +1023,114 @@ async function fetchPoolFromGas(cfg, onProgress) {
   }
   if (onProgress) onProgress(88, `問題データを整形中 (${pool.length}件)`);
   return pool;
+}
+
+async function fetchBattlePoolsFromGas(onProgress) {
+  const types = BASE_TYPES.concat(["image"]);
+  const normalPool = [];
+  const certPool = [];
+  const certsParam = certCategories.length ? certCategories.join(",") : "";
+
+  for (let i = 0; i < types.length; i++) {
+    const t = types[i];
+    if (onProgress) onProgress((i / (types.length + 1)) * 78, `通常問題：${TYPE_LABEL[t] || t} を取得中 (${i + 1}/${types.length})`);
+    const p = new URLSearchParams({ action: "load", type: t, genres: GENRES.join(","), certs: "" });
+    const r = await fetch(`${GAS_API_URL}?${p.toString()}`);
+    if (!r.ok) continue;
+    const d = await r.json();
+    if (d && Array.isArray(d.items)) {
+      d.items.forEach(raw => {
+        const q = sanitizeQuestion(raw);
+        if (q.certName) certPool.push(q);
+        else normalPool.push(q);
+      });
+    }
+  }
+
+  if (certsParam) {
+    for (let i = 0; i < BASE_TYPES.length; i++) {
+      const t = BASE_TYPES[i];
+      if (onProgress) onProgress(78 + (i / BASE_TYPES.length) * 14, `検定問題：${TYPE_LABEL[t] || t} を取得中`);
+      const p = new URLSearchParams({ action: "load", type: t, genres: "", certs: certsParam });
+      const r = await fetch(`${GAS_API_URL}?${p.toString()}`);
+      if (!r.ok) continue;
+      const d = await r.json();
+      if (d && Array.isArray(d.items)) {
+        d.items.forEach(raw => certPool.push(sanitizeQuestion(raw)));
+      }
+    }
+  }
+  if (onProgress) onProgress(94, `プール整形完了（通常${normalPool.length} / 検定${certPool.length}）`);
+  return { normalPool, certPool };
+}
+
+function targetPtsByProgress(ratio) {
+  const r = Math.random();
+  if (ratio < 0.35) {
+    if (r < 0.48) return 10;
+    if (r < 0.80) return 20;
+    if (r < 0.94) return 30;
+    return 40;
+  }
+  if (ratio < 0.7) {
+    if (r < 0.22) return 10;
+    if (r < 0.55) return 20;
+    if (r < 0.82) return 30;
+    if (r < 0.94) return 40;
+    return 50;
+  }
+  if (r < 0.08) return 10;
+  if (r < 0.25) return 20;
+  if (r < 0.52) return 30;
+  if (r < 0.80) return 40;
+  return 50;
+}
+
+function pickFromWeightedPool(pool, usedSet, ratio, preferImage = false) {
+  if (!pool.length) return null;
+  const targetPts = targetPtsByProgress(ratio);
+  let candidates = pool;
+  if (preferImage && Math.random() < 0.32) {
+    const imgs = pool.filter(q => q.type === "image");
+    if (imgs.length) candidates = imgs;
+  }
+  const exactUnused = candidates.filter(q => !usedSet.has(q.id || q.question) && Number(q.points) === targetPts);
+  if (exactUnused.length) {
+    const picked = exactUnused[Math.floor(Math.random() * exactUnused.length)];
+    usedSet.add(picked.id || picked.question);
+    return picked;
+  }
+  const nearUnused = candidates.filter(q => !usedSet.has(q.id || q.question) && Math.abs((Number(q.points) || 20) - targetPts) <= 10);
+  if (nearUnused.length) {
+    const picked = nearUnused[Math.floor(Math.random() * nearUnused.length)];
+    usedSet.add(picked.id || picked.question);
+    return picked;
+  }
+  const anyUnused = candidates.filter(q => !usedSet.has(q.id || q.question));
+  if (anyUnused.length) {
+    const picked = anyUnused[Math.floor(Math.random() * anyUnused.length)];
+    usedSet.add(picked.id || picked.question);
+    return picked;
+  }
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function buildBattleRounds(normalPool, certPool, totalRounds) {
+  const usedNormal = new Set();
+  const usedCert = new Set();
+  const rounds = [];
+  for (let i = 0; i < totalRounds; i++) {
+    const ratio = totalRounds > 1 ? i / (totalRounds - 1) : 0;
+    const opts = [];
+    for (let j = 0; j < 4; j++) {
+      const q = pickFromWeightedPool(normalPool, usedNormal, ratio, true) || pickFromWeightedPool(certPool, usedCert, ratio, false);
+      if (q) opts.push({ ...q, isCertSlot: false });
+    }
+    const cq = pickFromWeightedPool(certPool, usedCert, ratio, false) || pickFromWeightedPool(normalPool, usedNormal, ratio, false);
+    if (cq) opts.push({ ...cq, isCertSlot: true });
+    rounds.push(shuffle(opts));
+  }
+  return rounds;
 }
 
 function clonePanelBoard(board) {
@@ -1023,9 +1225,7 @@ async function buildPanelBoardFromGas(onProgress) {
           const list = (byGP[genre] && byGP[genre][pts]) || [];
           q = list[r] || null;
         }
-        if (!q && pool.length) {
-          q = pickFallbackQuestion(pool, genre, pts, usedIds);
-        }
+        if (!q && pool.length) q = pickFallbackQuestion(pool, genre, pts, usedIds);
         if (q) usedIds.add(q.id || q.question);
         return { id: `${genre}-${r}-${pts}`, genre, rowIndex: r, points: pts, question: q, status: "open", actorName: "", isAssoc: false, gained: 0 };
       }));
@@ -1036,25 +1236,13 @@ async function buildPanelBoardFromGas(onProgress) {
   let certSlots = [];
   if (Array.isArray(dataCertSlots) && dataCertSlots.length) {
     certSlots = dataCertSlots.slice(0, 5).map(s => ({
-      ...s,
-      question: s.question ? sanitizeQuestion(s.question) : null,
-      status: "open",
-      actorName: "",
-      isAssoc: false,
-      gained: 0
+      ...s, question: s.question ? sanitizeQuestion(s.question) : null, status: "open", actorName: "", isAssoc: false, gained: 0
     }));
   } else {
     const certPool = shuffle(pool.filter(q => q.certName));
     for (let i = 0; i < 5; i++) {
       const q = certPool[i] || null;
-      certSlots.push({
-        certName: q ? q.certName : `検定${i + 1}`,
-        question: q,
-        status: "open",
-        actorName: "",
-        isAssoc: false,
-        gained: 0
-      });
+      certSlots.push({ certName: q ? q.certName : `検定${i + 1}`, question: q, status: "open", actorName: "", isAssoc: false, gained: 0 });
     }
   }
   return { rows, certSlots };
@@ -1065,6 +1253,11 @@ async function prefetchForSettings(cfg) {
   if (cfg.mode === "panel") {
     const board = await buildPanelBoardFromGas((pct, lbl) => setLoadProgress(true, pct, lbl, true));
     prefetchCache.set(key, { board });
+    return prefetchCache.get(key);
+  }
+  if (cfg.mode === "battle") {
+    const { normalPool, certPool } = await fetchBattlePoolsFromGas((pct, lbl) => setLoadProgress(true, pct, lbl, true));
+    prefetchCache.set(key, { normalPool, certPool });
     return prefetchCache.get(key);
   }
   const pool = await fetchPoolFromGas(cfg, (pct, lbl) => setLoadProgress(true, pct, lbl, true));
@@ -1196,6 +1389,8 @@ $("startGameBtn").onclick = async () => {
     order.forEach(pid => { updates[`players/${pid}/score`] = 0; });
     prepClueIndexMap = {};
     lastSyncedTypingSig = "";
+    battleTimeupFiredKey = "";
+    battlePickAutoFiredKey = "";
 
     const cacheKey = makePrefetchKey(cfg);
     const cached = prefetchCache.get(cacheKey);
@@ -1257,6 +1452,35 @@ $("startGameBtn").onclick = async () => {
           attempts: {}
         }
       });
+    } else if (cfg.mode === "battle") {
+      const pools = cached?.normalPool ? cached : await prefetchForSettings(cfg);
+      const total = cfg.battleCount || 10;
+      const rounds = buildBattleRounds(pools.normalPool || [], pools.certPool || [], total);
+      const firstChoices = rounds[0] || [];
+      if (!firstChoices.length) throw new Error("問題プールを取得できませんでした。");
+      const firstPickerUid = order[Math.floor(Math.random() * order.length)] || uid;
+      setLoadProgress(true, 95, "ルームへ配信中...", true);
+      Object.assign(updates, {
+        phase: "playing",
+        battle: {
+          totalRounds: total,
+          roundIndex: 0,
+          rounds,
+          timerSec: cfg.battleTimerSec || 0,
+          bonus: [cfg.battleBonus1 ?? 20, cfg.battleBonus2 ?? 10, cfg.battleBonus3 ?? 5],
+          penalty: cfg.battlePenalty ?? -10,
+          stage: "pick",
+          pickReason: "random",
+          currentQuestion: null,
+          pickerUid: firstPickerUid,
+          pickStartedAt: Date.now(),
+          questionStartedAt: 0,
+          answerSeq: 0,
+          correctSeq: 0,
+          answers: {},
+          timeupApplied: false
+        }
+      });
     }
     await roomRef.update(updates);
     setLoadProgress(true, 100, "完了！");
@@ -1305,6 +1529,7 @@ function renderPrep(room, isHost) {
   const myEffectivePts = q.type === "association" ? Math.max(5, startPts - myClueIdx * 5) : basePts;
 
   $("panelHudWrap").classList.add("hidden");
+  $("battlePickWrap").classList.add("hidden");
   $("cutsceneWrap").classList.add("hidden");
   $("questionStageWrap").classList.remove("hidden");
   $("stageWatchNote").classList.add("hidden");
@@ -1388,9 +1613,7 @@ function renderPrep(room, isHost) {
     seedStr: `${room.gameSeq}-${qIndex}`,
     externalTyping: null,
     onTypingProgress: null,
-    onResult: (ok, displayVal, mistake) => {
-      submitPrepAnswer(qIndex, ok, ok ? myEffectivePts : 0, displayVal, mistake, myClueIdx);
-    }
+    onResult: (ok, displayVal, mistake) => submitPrepAnswer(qIndex, ok, ok ? myEffectivePts : 0, displayVal, mistake, myClueIdx)
   });
 
   if (revealed) {
@@ -1412,19 +1635,275 @@ function renderPrep(room, isHost) {
     $("nextBtn").textContent = qIndex + 1 >= prep.deck.length ? "最終結果を見る（ホストのみ）" : "次の問題へ（ホストのみ）";
     $("nextBtn").onclick = async () => {
       if (!isHost) return;
-      if (qIndex + 1 >= prep.deck.length) {
-        await roomRef.update({ phase: "result" });
-      } else {
-        await roomRef.update({
-          "prep/qIndex": qIndex + 1,
-          "prep/questionStartedAt": Date.now()
-        });
-      }
+      if (qIndex + 1 >= prep.deck.length) await roomRef.update({ phase: "result" });
+      else await roomRef.update({ "prep/qIndex": qIndex + 1, "prep/questionStartedAt": Date.now() });
     };
   } else {
     $("answerRevealBox").classList.add("hidden");
     $("feedbackBox").className = myAns ? "feedback" : "feedback hidden";
     if (myAns) $("feedbackBox").textContent = "回答済み。全員の回答を待っています...";
+    $("sharedLogBox").classList.add("hidden");
+    $("nextBtn").classList.add("hidden");
+  }
+}
+
+function renderBattle(room, isHost) {
+  const bt = room.battle;
+  const players = room.players || {};
+  const playerIds = Object.keys(players);
+  const roundIdx = bt.roundIndex || 0;
+  const totalRounds = bt.totalRounds || 10;
+
+  clearInterval(timerInterval);
+  $("panelHudWrap").classList.add("hidden");
+  $("cutsceneWrap").classList.add("hidden");
+  $("forceClearBtn").classList.add("hidden");
+  $("nextClueBtn").classList.add("hidden");
+
+  if (bt.stage === "pick") {
+    $("questionStageWrap").classList.add("hidden");
+    $("battlePickWrap").classList.remove("hidden");
+
+    const pickerUid = bt.pickerUid || "";
+    const pickerName = players[pickerUid]?.name || "プレイヤー";
+    const isMyPick = pickerUid === uid;
+    const choices = (bt.rounds && bt.rounds[roundIdx]) || [];
+
+    $("battleScoreboard").innerHTML = playerIds.map(pid => `
+      <div class="player-card ${pid === pickerUid ? "active" : ""}">
+        <div class="player-name">${escapeHtml(players[pid]?.name || "名無し")}</div>
+        <div class="player-score">${players[pid]?.score || 0}点</div>
+      </div>
+    `).join("");
+    $("battlePickerBadge").textContent = `選択権：${pickerName}（第${roundIdx + 1}/${totalRounds}問）`;
+    if (bt.pickReason === "winner") {
+      $("battlePickNote").textContent = isMyPick
+        ? "あなたが前回の1位です！次の問題を5択から選んでください。"
+        : `${pickerName} さんが次の問題を選択中です...`;
+    } else {
+      $("battlePickNote").textContent = isMyPick
+        ? `ランダム抽選であなたが選ばれました！第${roundIdx + 1}問を5択から選んでください。`
+        : `ランダム抽選で ${pickerName} さんが選ばれました！次の問題を選択中です...`;
+    }
+
+    const pickToQuestion = async (idx) => {
+      const q = choices[idx] || choices[0];
+      if (!q) return;
+      await roomRef.update({
+        "battle/stage": "question",
+        "battle/currentQuestion": q,
+        "battle/questionStartedAt": Date.now(),
+        "battle/answerSeq": 0,
+        "battle/correctSeq": 0,
+        "battle/answers": {},
+        "battle/timeupApplied": false
+      });
+    };
+
+    const pickKey = `${room.gameSeq}-pick-${roundIdx}`;
+    const updatePickTick = () => {
+      const e = Math.floor((Date.now() - (bt.pickStartedAt || Date.now())) / 1000);
+      const rem = Math.max(0, BATTLE_PICK_SEC - e);
+      $("battlePickTimerBadge").textContent = `残り ${rem}秒`;
+      if (rem <= 0) {
+        clearInterval(timerInterval);
+        if (isHost && battlePickAutoFiredKey !== pickKey) {
+          battlePickAutoFiredKey = pickKey;
+          pickToQuestion(Math.floor(Math.random() * Math.max(1, choices.length)));
+        }
+      }
+    };
+    updatePickTick();
+    timerInterval = setInterval(updatePickTick, 500);
+
+    const grid = $("battlePickGrid");
+    grid.innerHTML = "";
+    choices.forEach((c, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = c.isCertSlot ? "battle-pick-btn cert" : "battle-pick-btn";
+      const label = c.isCertSlot ? (c.certName || "検定") : (c.genre || "通常");
+      btn.innerHTML = `<span>${escapeHtml(label)}</span><span class="pts">${Number(c.points) || 20}点</span>`;
+      btn.disabled = !isMyPick;
+      btn.onclick = () => { if (isMyPick) pickToQuestion(idx); };
+      grid.appendChild(btn);
+    });
+    return;
+  }
+
+  $("battlePickWrap").classList.add("hidden");
+  $("questionStageWrap").classList.remove("hidden");
+  $("stageWatchNote").classList.add("hidden");
+
+  const q = bt.currentQuestion;
+  const answers = bt.answers || {};
+  const myAns = answers[uid];
+  const basePts = Number(q.points) || 20;
+  const bonusArr = Array.isArray(bt.bonus) ? bt.bonus : [20, 10, 5];
+  const penalty = Number(bt.penalty ?? -10);
+  const effectiveTimerSec = getEffectiveTimerSec(bt.timerSec, q);
+  const elapsed = bt.questionStartedAt ? Math.floor((Date.now() - bt.questionStartedAt) / 1000) : 0;
+  const timeUp = Boolean(effectiveTimerSec && elapsed >= effectiveTimerSec);
+  const allAnswered = playerIds.length > 0 && playerIds.every(pid => Boolean(answers[pid]));
+  const revealed = allAnswered || timeUp || Boolean(bt.timeupApplied);
+
+  if (timeUp && isHost && !bt.timeupApplied) {
+    const tuKey = `${room.gameSeq}-tu-${roundIdx}`;
+    if (battleTimeupFiredKey !== tuKey) {
+      battleTimeupFiredKey = tuKey;
+      const upd = { "battle/timeupApplied": true };
+      playerIds.forEach(pid => {
+        if (!answers[pid]) {
+          upd[`battle/answers/${pid}`] = {
+            name: players[pid]?.name || "名無し",
+            isCorrect: false,
+            order: 999,
+            rank: 0,
+            scoreDelta: penalty,
+            displayVal: "時間切れ",
+            mistake: "制限時間切れ"
+          };
+          upd[`players/${pid}/score`] = (players[pid]?.score || 0) + penalty;
+        }
+      });
+      roomRef.update(upd);
+    }
+  }
+
+  $("hudMode").textContent = "早押しバトル";
+  $("hudProgress").textContent = `${roundIdx + 1} / ${totalRounds}`;
+  $("hudMetricWrap").innerHTML = `回答済: <strong>${Object.keys(answers).length} / ${playerIds.length}人</strong>`;
+  $("hudScoreWrap").innerHTML = `自分: <strong>${players[uid]?.score || 0}点</strong>`;
+  $("hudGenre").textContent = q.certName || q.genre || "未分類";
+  $("hudType").textContent = TYPE_LABEL[q.type] || q.type;
+  $("hudPointsBadge").textContent = q.isCertSlot ? `検定 ${basePts}点` : `${basePts}点`;
+  $("hudPointsBadge").className = q.isCertSlot ? "badge cert" : "badge";
+  $("questionText").textContent = q.question || "";
+
+  if (effectiveTimerSec && !revealed) {
+    $("hudTimerBadge").classList.remove("hidden");
+    const bonusNote = effectiveTimerSec > (Number(bt.timerSec) || 0) ? "（8文字+10秒）" : "";
+    const updateTick = () => {
+      const e = Math.floor((Date.now() - bt.questionStartedAt) / 1000);
+      const rem = Math.max(0, effectiveTimerSec - e);
+      $("hudTimerBadge").textContent = `残り ${rem}秒${bonusNote}`;
+      if (rem <= 0) {
+        clearInterval(timerInterval);
+        renderBattle(latestRoom, latestRoom.hostId === uid);
+      }
+    };
+    updateTick();
+    timerInterval = setInterval(updateTick, 500);
+  } else {
+    $("hudTimerBadge").classList.add("hidden");
+  }
+
+  if (q.type === "image" && q.imageUrl) {
+    $("imageStage").classList.remove("hidden");
+    $("questionImage").src = q.imageUrl;
+    $("machineLabel").textContent = q.machine ? `機種名：${q.machine}` : "";
+  } else {
+    $("imageStage").classList.add("hidden");
+  }
+
+  const clues = q.clues || [];
+  if (clues.length) {
+    $("cluesBox").classList.remove("hidden");
+    $("cluesBox").innerHTML = `<ul>${clues.map(c => `<li>${escapeHtml(c)}</li>`).join("")}</ul>`;
+  } else {
+    $("cluesBox").classList.add("hidden");
+  }
+
+  const submitBattleAnswer = async (ok, displayVal, mistake) => {
+    if (latestRoom?.battle?.answers?.[uid] || revealed) return;
+    const seqTx = await roomRef.child("battle/answerSeq").transaction(c => (c || 0) + 1);
+    const ansOrder = seqTx.committed ? seqTx.snapshot.val() : 99;
+    let rank = 0;
+    let scoreDelta = penalty;
+    if (ok) {
+      const rankTx = await roomRef.child("battle/correctSeq").transaction(c => (c || 0) + 1);
+      rank = rankTx.committed ? rankTx.snapshot.val() : 1;
+      const bonus = (rank >= 1 && rank <= 3) ? (Number(bonusArr[rank - 1]) || 0) : 0;
+      scoreDelta = basePts + bonus;
+    }
+    const newScore = (latestRoom.players?.[uid]?.score || 0) + scoreDelta;
+    await roomRef.update({
+      [`battle/answers/${uid}`]: {
+        name: myName(),
+        isCorrect: ok,
+        order: ansOrder,
+        rank,
+        scoreDelta,
+        displayVal,
+        mistake: mistake || "",
+        serverAt: firebase.database.ServerValue.TIMESTAMP
+      },
+      [`players/${uid}/score`]: newScore
+    });
+  };
+
+  const locked = Boolean(myAns) || revealed;
+  $("passBtn").classList.toggle("hidden", locked);
+  $("passBtn").disabled = locked;
+  $("passBtn").onclick = () => submitBattleAnswer(false, "パス", "パス");
+
+  renderAnswerArea({
+    q,
+    qKey: `battle-${room.gameSeq}-${roundIdx}`,
+    locked,
+    seedStr: `${room.gameSeq}-${roundIdx}`,
+    externalTyping: null,
+    onTypingProgress: null,
+    onResult: (ok, displayVal, mistake) => submitBattleAnswer(ok, displayVal, mistake)
+  });
+
+  if (revealed) {
+    $("answerRevealBox").classList.remove("hidden");
+    $("answerRevealText").textContent = getAnswerText(q);
+    $("feedbackBox").className = "feedback ok";
+    $("feedbackBox").textContent = allAnswered ? "全員回答完了！結果を表示します。" : "制限時間終了！結果を表示します。";
+    const sorted = Object.entries(answers).map(([pid, a]) => ({ pid, ...a }))
+      .sort((a, b) => (a.order || 999) - (b.order || 999));
+    $("sharedLogBox").classList.remove("hidden");
+    $("sharedLogBox").innerHTML = sorted.map(a => {
+      const ord = a.order < 999 ? `${a.order}番` : "時間切れ";
+      const rk = a.isCorrect ? `（${a.rank}位）` : "";
+      const ptsStr = a.scoreDelta >= 0 ? `+${a.scoreDelta}点` : `${a.scoreDelta}点`;
+      return `<div class="log-item ${a.isCorrect ? "ok" : "ng"}">${ord}：${escapeHtml(a.name)} — ${a.isCorrect ? `〇正解${rk}` : "×不正解"}（${ptsStr}）${a.mistake ? ` [${escapeHtml(a.mistake)}]` : ""}</div>`;
+    }).join("");
+
+    const winner = sorted.find(a => a.isCorrect && a.rank === 1);
+    const isLast = roundIdx + 1 >= totalRounds;
+    $("nextBtn").classList.remove("hidden");
+    $("nextBtn").disabled = !isHost;
+    $("nextBtn").textContent = isLast ? "最終結果を見る（ホストのみ）" : (winner ? `次の5択へ（${winner.name}さんが選択）` : "次の5択へ（ランダム抽選で選択）");
+    $("nextBtn").onclick = async () => {
+      if (!isHost) return;
+      if (isLast) {
+        await roomRef.update({ phase: "result" });
+        return;
+      }
+      const nextRound = roundIdx + 1;
+      const nextPickerUid = winner
+        ? winner.pid
+        : (playerIds[Math.floor(Math.random() * playerIds.length)] || uid);
+      await roomRef.update({
+        "battle/roundIndex": nextRound,
+        "battle/stage": "pick",
+        "battle/pickReason": winner ? "winner" : "random",
+        "battle/pickerUid": nextPickerUid,
+        "battle/pickStartedAt": Date.now(),
+        "battle/currentQuestion": null,
+        "battle/answers": {},
+        "battle/answerSeq": 0,
+        "battle/correctSeq": 0,
+        "battle/timeupApplied": false
+      });
+    };
+  } else {
+    $("answerRevealBox").classList.add("hidden");
+    $("feedbackBox").className = myAns ? "feedback" : "feedback hidden";
+    if (myAns) $("feedbackBox").textContent = myAns.isCorrect ? "正解送信済み！全員の回答を待っています..." : "誤答/パス済み（再回答不可）。全員の回答を待っています...";
     $("sharedLogBox").classList.add("hidden");
     $("nextBtn").classList.add("hidden");
   }
@@ -1445,6 +1924,7 @@ function renderPanel(room, isHost) {
 
   clearInterval(timerInterval);
   $("hudTimerBadge").classList.add("hidden");
+  $("battlePickWrap").classList.add("hidden");
   $("cutsceneWrap").classList.add("hidden");
   $("sharedLogBox").classList.add("hidden");
   $("forceClearBtn").classList.add("hidden");
@@ -1504,17 +1984,8 @@ function renderPanel(room, isHost) {
               const q = p.question;
               const startPts = q.type === "association" ? p.points + 10 : p.points;
               await roomRef.child("panel/active").set({
-                kind: "panel",
-                rIdx, tIdx, pIdx,
-                basePoints: p.points,
-                currentPoints: startPts,
-                clueIndex: 0,
-                startedAt: Date.now(),
-                typingProgress: null,
-                answered: false,
-                isCorrect: false,
-                detail: "",
-                question: q
+                kind: "panel", rIdx, tIdx, pIdx, basePoints: p.points, currentPoints: startPts,
+                clueIndex: 0, startedAt: Date.now(), typingProgress: null, answered: false, isCorrect: false, detail: "", question: q
               });
             };
           }
@@ -1556,17 +2027,8 @@ function renderPanel(room, isHost) {
           const q = slot.question;
           const startPts = q.type === "association" ? 40 : 30;
           await roomRef.child("panel/active").set({
-            kind: "cert",
-            cIdx,
-            basePoints: 30,
-            currentPoints: startPts,
-            clueIndex: 0,
-            startedAt: Date.now(),
-            typingProgress: null,
-            answered: false,
-            isCorrect: false,
-            detail: "",
-            question: q
+            kind: "cert", cIdx, basePoints: 30, currentPoints: startPts,
+            clueIndex: 0, startedAt: Date.now(), typingProgress: null, answered: false, isCorrect: false, detail: "", question: q
           });
         };
       }
@@ -1601,9 +2063,7 @@ function renderPanel(room, isHost) {
   const finishPanelTurn = async (ok, detail) => {
     if (act.answered) return;
     if (!isMyTurn && !(detail === "時間切れ" && isHost)) return;
-    const gain = ok
-      ? (isAssoc ? act.currentPoints : (act.kind === "cert" ? 30 : act.basePoints))
-      : -10;
+    const gain = ok ? (isAssoc ? act.currentPoints : (act.kind === "cert" ? 30 : act.basePoints)) : -10;
     const newScore = (players[turnUid]?.score || 0) + gain;
     const upd = {
       [`players/${turnUid}/score`]: newScore,
@@ -1715,10 +2175,7 @@ function renderPanel(room, isHost) {
     $("nextBtn").onclick = async () => {
       if (!(isMyTurn || isHost)) return;
       lastSyncedTypingSig = "";
-      await roomRef.update({
-        "panel/active": null,
-        "panel/turnIndex": (turnIdx + 1) % Math.max(1, order.length)
-      });
+      await roomRef.update({ "panel/active": null, "panel/turnIndex": (turnIdx + 1) % Math.max(1, order.length) });
     };
   } else {
     $("answerRevealBox").classList.add("hidden");
@@ -1736,6 +2193,7 @@ function renderTower(room, isHost) {
   clearInterval(timerInterval);
   $("hudTimerBadge").classList.add("hidden");
   $("panelHudWrap").classList.add("hidden");
+  $("battlePickWrap").classList.add("hidden");
 
   if (tw.scene === "intro" || tw.scene === "boss") {
     $("cutsceneWrap").classList.remove("hidden");
@@ -1755,11 +2213,7 @@ function renderTower(room, isHost) {
     $("cutsceneActionBtn").disabled = !isHost;
     $("cutsceneActionBtn").onclick = async () => {
       if (!isHost) return;
-      await roomRef.update({
-        "tower/scene": "play",
-        "tower/questionStartedAt": Date.now(),
-        "tower/bossBriefedFloor": q.floor
-      });
+      await roomRef.update({ "tower/scene": "play", "tower/questionStartedAt": Date.now(), "tower/bossBriefedFloor": q.floor });
     };
     return;
   }
@@ -1843,11 +2297,8 @@ function renderTower(room, isHost) {
   $("forceClearBtn").onclick = async () => {
     if (!isHost || resolved) return;
     await roomRef.update({
-      "tower/resolved": true,
-      "tower/resolvedOk": true,
-      "tower/resolvedText": "ホストが強制クリア！",
-      "tower/reachedFloor": q.floor,
-      "tower/clearedAll": q.floor >= TOWER_MAX_FLOOR
+      "tower/resolved": true, "tower/resolvedOk": true, "tower/resolvedText": "ホストが強制クリア！",
+      "tower/reachedFloor": q.floor, "tower/clearedAll": q.floor >= TOWER_MAX_FLOOR
     });
   };
 
@@ -1861,11 +2312,9 @@ function renderTower(room, isHost) {
       if (tx.committed) {
         const newLife = ok ? tw.life : Math.max(0, tw.life - 1);
         await roomRef.update({
-          "tower/resolved": true,
-          "tower/resolvedOk": ok,
+          "tower/resolved": true, "tower/resolvedOk": ok,
           "tower/resolvedText": `${myName()} さんが「${displayVal}」で回答 → ${ok ? "突破！" : "被弾（ライフ-1）"}`,
-          "tower/life": newLife,
-          "tower/reachedFloor": ok ? q.floor : (tw.reachedFloor || 0),
+          "tower/life": newLife, "tower/reachedFloor": ok ? q.floor : (tw.reachedFloor || 0),
           "tower/clearedAll": ok && q.floor >= TOWER_MAX_FLOOR
         });
       }
@@ -1876,25 +2325,19 @@ function renderTower(room, isHost) {
     if (ok) {
       await roomRef.update({
         [`tower/attempts/${uid}`]: { name: myName(), isCorrect: true, detail: "正解" },
-        "tower/resolved": true,
-        "tower/resolvedOk": true,
-        "tower/resolvedText": `${myName()} さんが正解して突破！`,
-        "tower/reachedFloor": q.floor,
-        "tower/clearedAll": q.floor >= TOWER_MAX_FLOOR
+        "tower/resolved": true, "tower/resolvedOk": true, "tower/resolvedText": `${myName()} さんが正解して突破！`,
+        "tower/reachedFloor": q.floor, "tower/clearedAll": q.floor >= TOWER_MAX_FLOOR
       });
     } else {
       const detail = mistake || `誤答：${displayVal}`;
       const nextAttempts = { ...attempts, [uid]: { name: myName(), isCorrect: false, detail } };
       const allFailed = playerIds.every(pid => nextAttempts[pid] && !nextAttempts[pid].isCorrect);
-      const upd = {
-        [`tower/attempts/${uid}`]: { name: myName(), isCorrect: false, detail }
-      };
+      const upd = { [`tower/attempts/${uid}`]: { name: myName(), isCorrect: false, detail } };
       if (allFailed) {
-        const newLife = Math.max(0, tw.life - 1);
         upd["tower/resolved"] = true;
         upd["tower/resolvedOk"] = false;
         upd["tower/resolvedText"] = "全員不正解／パス… 被弾（ライフ-1）";
-        upd["tower/life"] = newLife;
+        upd["tower/life"] = Math.max(0, tw.life - 1);
       }
       await roomRef.update(upd);
     }
@@ -1906,21 +2349,15 @@ function renderTower(room, isHost) {
   $("passBtn").onclick = () => handleTowerSubmit(false, "パス", "パス");
 
   renderAnswerArea({
-    q,
-    qKey: `tower-${room.gameSeq}-${tw.qIndex}`,
-    locked,
-    seedStr: `${room.gameSeq}-${tw.qIndex}`,
-    externalTyping: null,
-    onTypingProgress: null,
+    q, qKey: `tower-${room.gameSeq}-${tw.qIndex}`, locked, seedStr: `${room.gameSeq}-${tw.qIndex}`,
+    externalTyping: null, onTypingProgress: null,
     onResult: (ok, displayVal, mistake) => handleTowerSubmit(ok, displayVal, mistake)
   });
 
   const attEntries = Object.values(attempts);
   if (attEntries.length) {
     $("sharedLogBox").classList.remove("hidden");
-    $("sharedLogBox").innerHTML = attEntries.map(a =>
-      `<div class="log-item ${a.isCorrect ? "ok" : "ng"}">${escapeHtml(a.name)}：${escapeHtml(a.detail)}</div>`
-    ).join("");
+    $("sharedLogBox").innerHTML = attEntries.map(a => `<div class="log-item ${a.isCorrect ? "ok" : "ng"}">${escapeHtml(a.name)}：${escapeHtml(a.detail)}</div>`).join("");
   } else {
     $("sharedLogBox").classList.add("hidden");
   }
@@ -1936,23 +2373,15 @@ function renderTower(room, isHost) {
     $("nextBtn").textContent = isEnd ? "結果を見る（ホストのみ）" : "次の階層へ（ホストのみ）";
     $("nextBtn").onclick = async () => {
       if (!isHost) return;
-      if (isEnd) {
-        await roomRef.update({ phase: "result" });
-        return;
-      }
+      if (isEnd) { await roomRef.update({ phase: "result" }); return; }
       const nextIdx = tw.qIndex + 1;
       const nextQ = tw.deck[nextIdx];
       const needBossScene = Boolean(BOSS_CONFIG[nextQ.floor] && tw.bossBriefedFloor !== nextQ.floor);
       await roomRef.update({
-        "tower/qIndex": nextIdx,
-        "tower/scene": needBossScene ? "boss" : "play",
-        "tower/questionStartedAt": Date.now(),
-        "tower/clueIndex": 0,
-        "tower/resolved": false,
-        "tower/resolvedOk": false,
-        "tower/resolvedText": "",
-        "tower/repAnswer": null,
-        "tower/attempts": {}
+        "tower/qIndex": nextIdx, "tower/scene": needBossScene ? "boss" : "play",
+        "tower/questionStartedAt": Date.now(), "tower/clueIndex": 0,
+        "tower/resolved": false, "tower/resolvedOk": false, "tower/resolvedText": "",
+        "tower/repAnswer": null, "tower/attempts": {}
       });
     };
   } else {
@@ -2006,9 +2435,7 @@ function renderAnswerArea({ q, qKey, locked, seedStr, externalTyping, onTypingPr
       pad.className = "touch-pad-8";
       buildCharOptions(targetChar, seedStr ? `${seedStr}-${typingState.pos}` : "").forEach(opt => {
         const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "touch-key";
-        btn.textContent = opt;
+        btn.type = "button"; btn.className = "touch-key"; btn.textContent = opt;
         btn.onclick = () => {
           if (locked || typingState.done) return;
           if (!isSameDashChar(opt, targetChar)) {
@@ -2188,6 +2615,7 @@ function renderRoom(room) {
   if (room.mode === "prep" && room.prep) renderPrep(room, isHost);
   else if (room.mode === "panel" && room.panel) renderPanel(room, isHost);
   else if (room.mode === "tower" && room.tower) renderTower(room, isHost);
+  else if (room.mode === "battle" && room.battle) renderBattle(room, isHost);
 }
 
 applySettingsUI(readSettingsUI());
